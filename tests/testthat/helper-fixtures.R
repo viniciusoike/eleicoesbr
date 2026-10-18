@@ -1,0 +1,44 @@
+# Point the cache at a temporary folder for the duration of a test.
+local_cache <- function(env = parent.frame()) {
+  dir <- withr::local_tempdir(.local_envir = env)
+  withr::local_options(eleicoesbr.cache_dir = dir, .local_envir = env)
+  return(dir)
+}
+
+# Write `lines` as a Latin-1, semicolon-separated CSV inside a zip, the way
+# TSE ships its files, and place it where the cache expects the download.
+write_fixture_zip <- function(lines, dataset, year, uf = NULL) {
+  zip_path <- cache_path(dataset, year, uf, ext = "zip")
+  csv_name <- sub("\\.zip$", ".csv", basename(zip_path))
+  tmp <- withr::local_tempdir()
+  con <- file(file.path(tmp, csv_name), open = "w", encoding = "latin1")
+  writeLines(lines, con)
+  close(con)
+  withr::with_dir(tmp, utils::zip(zip_path, csv_name, flags = "-q"))
+  return(zip_path)
+}
+
+fixture_votes <- c(
+  paste0(
+    '"ANO_ELEICAO";"NR_TURNO";"SG_UF";"CD_MUNICIPIO";"NM_MUNICIPIO";',
+    '"NR_ZONA";"NR_SECAO";"CD_CARGO";"DS_CARGO";"NR_VOTAVEL";',
+    '"NM_VOTAVEL";"QT_VOTOS";"NR_LOCAL_VOTACAO"'
+  ),
+  '2022;1;"SP";71072;"SÃO PAULO";1;10;1;"Presidente";13;"LULA";120;1015',
+  '2022;1;"SP";71072;"SÃO PAULO";1;10;1;"Presidente";22;"BOLSONARO";100;1015',
+  '2022;2;"SP";71072;"SÃO PAULO";1;10;1;"Presidente";13;"LULA";130;1015',
+  '2022;2;"SP";71072;"SÃO PAULO";1;10;1;"Presidente";22;"BOLSONARO";105;1015',
+  '2022;2;"RJ";60011;"RIO DE JANEIRO";4;20;1;"Presidente";13;"LULA";90;1031'
+)
+
+fixture_places <- c(
+  paste0(
+    '"AA_ELEICAO";"NR_TURNO";"SG_UF";"CD_MUNICIPIO";"NM_MUNICIPIO";',
+    '"NR_ZONA";"NR_SECAO";"NR_LOCAL_VOTACAO";"NM_LOCAL_VOTACAO";',
+    '"NR_LATITUDE";"NR_LONGITUDE";"QT_ELEITOR_SECAO"'
+  ),
+  '2022;1;"SP";"71072";"SÃO PAULO";1;10;1015;"COLÉGIO A";"-23.56";"-46.65";300',
+  '2022;2;"SP";"71072";"SÃO PAULO";1;10;1015;"COLÉGIO A";"-23.56";"-46.65";300',
+  '2022;2;"SP";"71072";"SÃO PAULO";1;11;1016;"PRESÍDIO B";"-1";"-1";40',
+  '2022;2;"AC";"01120";"ACRELÂNDIA";8;8;1015;"ESCOLA C";"-9.82";"-66.88";201'
+)

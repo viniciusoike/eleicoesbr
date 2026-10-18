@@ -1,0 +1,31 @@
+test_that("read_polling_places() returns numeric coordinates", {
+  local_cache()
+  write_fixture_zip(fixture_places, "polling_places", 2022)
+  places <- read_polling_places(2022)
+  expect_s3_class(places, "tbl_df")
+  expect_type(places$lat, "double")
+  expect_type(places$lon, "double")
+})
+
+test_that("read_polling_places() turns TSE's -1 coordinates into NA", {
+  local_cache()
+  write_fixture_zip(fixture_places, "polling_places", 2022)
+  places <- read_polling_places(2022, round = 2, code_muni_tse = 71072)
+  missing <- places[places$nm_local_votacao == "PRESÍDIO B", ]
+  expect_true(is.na(missing$lat))
+  expect_true(is.na(missing$lon))
+})
+
+test_that("read_polling_places() filters by round and municipality", {
+  local_cache()
+  write_fixture_zip(fixture_places, "polling_places", 2022)
+  places <- read_polling_places(2022, round = 2, code_muni_tse = 71072)
+  expect_equal(nrow(places), 2)
+})
+
+test_that("read_polling_places() matches codes with leading zeros", {
+  local_cache()
+  write_fixture_zip(fixture_places, "polling_places", 2022)
+  places <- read_polling_places(2022, code_muni_tse = 1120)
+  expect_equal(places$nm_municipio, "ACRELÂNDIA")
+})

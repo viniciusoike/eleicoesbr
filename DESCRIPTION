@@ -1,0 +1,23 @@
+Package: eleicoesbr
+Title: Download Brazilian Electoral Results by Section and Polling Place
+Version: 0.0.0.9000
+Authors@R: 
+    person("Vinicius", "Reginatto", , "viniciusoike@gmail.com", role = c("aut", "cre"))
+Description: Download, cache and query section-level electoral results and
+    polling places published by the Brazilian Superior Electoral Court
+    (TSE).
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Suggests: 
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Imports: 
+    cli,
+    DBI,
+    dbplyr,
+    dplyr,
+    duckdb,
+    rlang,
+    withr
