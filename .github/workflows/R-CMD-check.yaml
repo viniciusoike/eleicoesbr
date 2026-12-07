@@ -23,7 +23,9 @@ jobs:
           # Re-add {os: macos-latest, r: 'release'} once
           # https://github.com/r-lib/pkgdepends/issues/485 is fixed.
           - {os: windows-latest, r: 'release'}
-          - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
+          # No R-devel job: Ubuntu has no duckdb binary for R-devel, and the
+          # ~1h source build is unreliable. R-universe builds on R-devel.
+          - {os: ubuntu-latest,  r: 'oldrel-1'}
           - {os: ubuntu-latest,  r: 'release'}
 
     env:
