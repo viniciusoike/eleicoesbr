@@ -36,6 +36,10 @@ cache_path <- function(dataset, year, uf = NULL, ext) {
 #' Deletes every downloaded archive and Parquet file. The next read
 #' downloads the data again.
 #'
+#' Files are cached in `tools::R_user_dir("eleicoesbr", "cache")`. Set
+#' `options(eleicoesbr.cache_dir = "<folder>")` to use another folder, such
+#' as an external drive.
+#'
 #' @return The cache folder, invisibly.
 #' @export
 eleicoesbr_cache_clear <- function() {

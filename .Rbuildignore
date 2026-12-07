@@ -1,3 +1,11 @@
 ^eleicoesbr\.Rproj$
 ^\.Rproj\.user$
 ^LICENSE\.md$
+^\.Rprofile$
+^\.omx$
+^\.DS_Store$
+^\.github$
+^README\.Rmd$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$

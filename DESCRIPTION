@@ -1,12 +1,18 @@
 Package: eleicoesbr
 Title: Download Brazilian Electoral Results by Section and Polling Place
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: 
-    person("Vinicius", "Reginatto", , "viniciusoike@gmail.com", role = c("aut", "cre"))
+    person("Vinicius", "Oike", , "viniciusoike@gmail.com", role = c("aut", "cre", "cph"),
+           comment = c(ORCID = "0009-0005-8015-9189"))
 Description: Download, cache and query section-level electoral results and
     polling places published by the Brazilian Superior Electoral Court
-    (TSE).
+    (TSE) at <https://dadosabertos.tse.jus.br/>. Files are cached locally
+    as 'Parquet' and queried with 'DuckDB', so whole-state results can be
+    filtered before they are loaded into memory.
 License: MIT + file LICENSE
+URL: https://github.com/viniciusoike/eleicoesbr,
+    https://viniciusoike.github.io/eleicoesbr/
+BugReports: https://github.com/viniciusoike/eleicoesbr/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3

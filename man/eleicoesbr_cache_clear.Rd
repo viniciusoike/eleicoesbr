@@ -13,3 +13,8 @@ The cache folder, invisibly.
 Deletes every downloaded archive and Parquet file. The next read
 downloads the data again.
 }
+\details{
+Files are cached in \code{tools::R_user_dir("eleicoesbr", "cache")}. Set
+\code{options(eleicoesbr.cache_dir = "<folder>")} to use another folder, such
+as an external drive.
+}
