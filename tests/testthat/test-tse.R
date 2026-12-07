@@ -93,3 +93,37 @@ test_that("the download error reports the HTTP status", {
   )
   expect_error(read_votes(2028, uf = "SP"), "404 Not Found")
 })
+
+test_that("a download that is not a zip archive is not cached", {
+  dir <- local_cache()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) {
+      writeLines("<html>404 Not Found</html>", destfile)
+      0L
+    }
+  )
+  expect_error(
+    read_votes(2028, uf = "SP"),
+    class = "eleicoesbr_error_download"
+  )
+  expect_length(list.files(dir), 0)
+})
+
+test_that("each writer stages to its own file next to the destination", {
+  dir <- local_cache()
+  dest <- file.path(dir, "votacao_secao_2022_BR.zip")
+  a <- staging_path(dest)
+  b <- staging_path(dest)
+  expect_false(a == b)
+  expect_equal(dirname(a), dir)
+})
+
+test_that("publish_file() raises a cache error when the rename fails", {
+  dir <- local_cache()
+  from <- file.path(dir, "staged.part")
+  writeLines("data", from)
+  to <- file.path(dir, "occupied")
+  dir.create(to)
+  writeLines("x", file.path(to, "file"))
+  expect_error(publish_file(from, to), class = "eleicoesbr_error_cache")
+})

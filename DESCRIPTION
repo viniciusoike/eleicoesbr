@@ -11,13 +11,13 @@ Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 Suggests: 
-    testthat (>= 3.0.0)
+    testthat (>= 3.1.7)
 Config/testthat/edition: 3
 Imports: 
     cli,
     DBI,
     dbplyr,
     dplyr,
-    duckdb,
+    duckdb (>= 1.5.5),
     rlang,
     withr

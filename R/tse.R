@@ -42,8 +42,9 @@ tse_url <- function(dataset, year, uf = NULL) {
 #' to Parquet once. Later calls return the cached Parquet file. Column names
 #' are lowercased during conversion.
 #'
-#' Both steps write to a `.part` file and rename it when done, so a failed or
-#' interrupted run never leaves a truncated file under the final name.
+#' Both steps write to a unique staging file and rename it when done, so a
+#' failed, interrupted or concurrent run never leaves a truncated file under
+#' the final name.
 #'
 #' @return Path to the Parquet file.
 #' @noRd
@@ -58,10 +59,10 @@ tse_parquet <- function(dataset, year, uf = NULL) {
     download_tse(tse_url(dataset, year, uf), zip)
   }
 
-  part <- paste0(parquet, ".part")
+  part <- staging_path(parquet)
   withr::defer(unlink(part))
   csv_to_parquet(zip, part)
-  file.rename(part, parquet)
+  publish_file(part, parquet)
   return(parquet)
 }
 
@@ -72,7 +73,7 @@ tse_parquet <- function(dataset, year, uf = NULL) {
 #' @noRd
 download_tse <- function(url, dest) {
   dir.create(dirname(dest), showWarnings = FALSE, recursive = TRUE)
-  part <- paste0(dest, ".part")
+  part <- staging_path(dest)
   withr::defer(unlink(part))
 
   cli::cli_inform(c("i" = "Downloading {.url {url}}"))
@@ -88,12 +89,54 @@ download_tse <- function(url, dest) {
       invokeRestart("muffleWarning")
     }
   )
+  if (length(problems) == 0 && !is_zip(part)) {
+    problems <- "The downloaded file is not a zip archive."
+  }
   if (length(problems) > 0) {
     abort_download(url, dest, problems)
   }
 
-  file.rename(part, dest)
+  publish_file(part, dest)
   return(invisible(dest))
+}
+
+#' Does a file open as a zip archive?
+#' @noRd
+is_zip <- function(path) {
+  listing <- tryCatch(utils::unzip(path, list = TRUE), error = function(cnd) {
+    NULL
+  })
+  return(!is.null(listing))
+}
+
+#' Unique staging file next to a cache file
+#'
+#' Same folder as `dest`, so the final rename stays on one file system.
+#' @noRd
+staging_path <- function(dest) {
+  path <- tempfile(
+    pattern = paste0(basename(dest), "-"),
+    tmpdir = dirname(dest),
+    fileext = ".part"
+  )
+  return(path)
+}
+
+#' Move a finished staging file to its cache name
+#' @noRd
+publish_file <- function(from, to) {
+  moved <- suppressWarnings(file.rename(from, to))
+  if (!moved) {
+    cli::cli_abort(
+      c(
+        "Could not move {.file {basename(to)}} into the cache.",
+        "i" = "Cache folder: {.path {dirname(to)}}"
+      ),
+      class = "eleicoesbr_error_cache",
+      call = NULL
+    )
+  }
+  return(invisible(to))
 }
 
 #' Error for a failed download, naming the HTTP status when there is one
@@ -116,7 +159,13 @@ abort_download <- function(url, dest, problems) {
 #' Thin wrapper so tests can replace the network call
 #' @noRd
 download_file <- function(url, destfile) {
-  utils::download.file(url, destfile, mode = "wb", quiet = TRUE)
+  utils::download.file(
+    url,
+    destfile,
+    method = "libcurl",
+    mode = "wb",
+    quiet = TRUE
+  )
 }
 
 #' Convert the CSV inside a TSE zip to Parquet
