@@ -2,19 +2,21 @@
 
 tse_base_url <- "https://cdn.tse.jus.br/estatistica/sead/odsele"
 
-# Folder on the TSE CDN and file prefix for each dataset. `by_uf` datasets
-# ship one archive per state (plus "BR" for president); the others ship one
-# national archive.
+# Folder on the TSE CDN, file prefix and first published year for each
+# dataset. `by_uf` datasets ship one archive per state (plus "BR" for
+# president); the others ship one national archive.
 tse_datasets <- list(
   votes = list(
     folder = "votacao_secao",
     prefix = "votacao_secao",
-    by_uf = TRUE
+    by_uf = TRUE,
+    first_year = 2008
   ),
   polling_places = list(
     folder = "eleitorado_locais_votacao",
     prefix = "eleitorado_local_votacao",
-    by_uf = FALSE
+    by_uf = FALSE,
+    first_year = 2010
   )
 )
 
@@ -40,6 +42,9 @@ tse_url <- function(dataset, year, uf = NULL) {
 #' to Parquet once. Later calls return the cached Parquet file. Column names
 #' are lowercased during conversion.
 #'
+#' Both steps write to a `.part` file and rename it when done, so a failed or
+#' interrupted run never leaves a truncated file under the final name.
+#'
 #' @return Path to the Parquet file.
 #' @noRd
 tse_parquet <- function(dataset, year, uf = NULL) {
@@ -53,22 +58,65 @@ tse_parquet <- function(dataset, year, uf = NULL) {
     download_tse(tse_url(dataset, year, uf), zip)
   }
 
-  csv_to_parquet(zip, parquet)
+  part <- paste0(parquet, ".part")
+  withr::defer(unlink(part))
+  csv_to_parquet(zip, part)
+  file.rename(part, parquet)
   return(parquet)
 }
 
 #' Download a file into the cache
+#'
+#' `download.file()` reports HTTP errors and truncated transfers as warnings,
+#' sometimes without an error, so any warning counts as a failed download.
 #' @noRd
 download_tse <- function(url, dest) {
   dir.create(dirname(dest), showWarnings = FALSE, recursive = TRUE)
+  part <- paste0(dest, ".part")
+  withr::defer(unlink(part))
+
   cli::cli_inform(c("i" = "Downloading {.url {url}}"))
   withr::local_options(timeout = max(3600, getOption("timeout")))
-  status <- utils::download.file(url, dest, mode = "wb", quiet = TRUE)
-  if (status != 0) {
-    unlink(dest)
-    cli::cli_abort("Download failed for {.url {url}}.")
+  problems <- character()
+  withCallingHandlers(
+    tryCatch(
+      download_file(url, part),
+      error = function(cnd) problems <<- c(problems, conditionMessage(cnd))
+    ),
+    warning = function(cnd) {
+      problems <<- c(problems, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  if (length(problems) > 0) {
+    abort_download(url, dest, problems)
   }
+
+  file.rename(part, dest)
   return(invisible(dest))
+}
+
+#' Error for a failed download, naming the HTTP status when there is one
+#' @noRd
+abort_download <- function(url, dest, problems) {
+  status <- regmatches(problems, regexpr("HTTP status was '[^']+'", problems))
+  reason <- if (length(status) > 0) status[[1]] else problems[[1]]
+  cli::cli_abort(
+    c(
+      "Could not download {.file {basename(dest)}} from TSE.",
+      "x" = "{reason}",
+      "i" = "TSE may not publish this file, or the connection failed.",
+      "i" = "URL: {.url {url}}"
+    ),
+    class = "eleicoesbr_error_download",
+    call = NULL
+  )
+}
+
+#' Thin wrapper so tests can replace the network call
+#' @noRd
+download_file <- function(url, destfile) {
+  utils::download.file(url, destfile, mode = "wb", quiet = TRUE)
 }
 
 #' Convert the CSV inside a TSE zip to Parquet

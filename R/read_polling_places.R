@@ -7,6 +7,7 @@
 #' TSE codes missing coordinates as `-1`; these come back as `NA` in `lat`
 #' and `lon`.
 #'
+#' @param year Election year, from 2010 on.
 #' @inheritParams read_votes
 #'
 #' @return A tibble, or a lazy table when `lazy = TRUE`, with the TSE columns
@@ -22,7 +23,7 @@ read_polling_places <- function(
   code_muni_tse = NULL,
   lazy = FALSE
 ) {
-  check_year(year)
+  check_year(year, "polling_places")
   check_round(round)
   check_code_muni(code_muni_tse)
 

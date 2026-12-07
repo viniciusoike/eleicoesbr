@@ -5,11 +5,12 @@ the <- new.env(parent = emptyenv())
 #' Shared in-memory DuckDB connection
 #'
 #' Lazy tables returned by the read functions keep using this connection, so
-#' it stays open for the whole session.
+#' it stays open for the whole session. `shared_home = FALSE` keeps DuckDB
+#' out of `~/.duckdb`.
 #' @noRd
 duckdb_con <- function() {
   if (is.null(the$con) || !DBI::dbIsValid(the$con)) {
-    the$con <- DBI::dbConnect(duckdb::duckdb())
+    the$con <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
   }
   return(the$con)
 }

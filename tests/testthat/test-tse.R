@@ -30,3 +30,66 @@ test_that("tse_parquet() reuses an existing parquet file", {
   tse_parquet("votes", 2022, "BR")
   expect_equal(file.mtime(path), before)
 })
+
+test_that("a failed download raises a download error", {
+  local_cache()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) stop("HTTP status was '404'")
+  )
+  expect_error(
+    read_votes(2028, uf = "SP"),
+    class = "eleicoesbr_error_download"
+  )
+})
+
+test_that("an interrupted download leaves nothing in the cache", {
+  dir <- local_cache()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) {
+      writeLines("half a zip", destfile)
+      stop("connection reset")
+    }
+  )
+  expect_error(read_votes(2022, uf = "SP"))
+  expect_length(list.files(dir), 0)
+})
+
+test_that("a failed conversion leaves no Parquet file in the cache", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  local_mocked_bindings(
+    csv_to_parquet = function(zip, parquet) {
+      writeLines("half a parquet", parquet)
+      stop("disk full")
+    }
+  )
+  expect_error(read_votes(2022, uf = "BR"))
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.zip")
+})
+
+test_that("a truncated download that only warns is not cached", {
+  dir <- local_cache()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) {
+      writeLines("half a zip", destfile)
+      warning("downloaded length 10 != reported length 100")
+      0L
+    }
+  )
+  expect_error(
+    read_votes(2022, uf = "SP"),
+    class = "eleicoesbr_error_download"
+  )
+  expect_length(list.files(dir), 0)
+})
+
+test_that("the download error reports the HTTP status", {
+  local_cache()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) {
+      warning("cannot open URL: HTTP status was '404 Not Found'")
+      stop("cannot open URL")
+    }
+  )
+  expect_error(read_votes(2028, uf = "SP"), "404 Not Found")
+})
