@@ -94,14 +94,12 @@ test_that("the download error reports the HTTP status", {
   expect_error(read_votes(2028, uf = "SP"), "404 Not Found")
 })
 
-test_that("a download that is not a zip archive is not cached", {
+test_that("a non-zip response is not cached, whatever the download method", {
   dir <- local_cache()
-  local_mocked_bindings(
-    download_file = function(url, destfile, ...) {
-      writeLines("<html>404 Not Found</html>", destfile)
-      0L
-    }
-  )
+  page <- withr::local_tempfile(fileext = ".html")
+  writeLines("<html>404 Not Found</html>", page)
+  local_mocked_bindings(tse_url = function(...) paste0("file://", page))
+  withr::local_options(download.file.method = "curl")
   expect_error(
     read_votes(2028, uf = "SP"),
     class = "eleicoesbr_error_download"
@@ -109,21 +107,44 @@ test_that("a download that is not a zip archive is not cached", {
   expect_length(list.files(dir), 0)
 })
 
-test_that("each writer stages to its own file next to the destination", {
+test_that("an overlapping failed download does not spoil a finished one", {
   dir <- local_cache()
-  dest <- file.path(dir, "votacao_secao_2022_BR.zip")
-  a <- staging_path(dest)
-  b <- staging_path(dest)
-  expect_false(a == b)
-  expect_equal(dirname(a), dir)
+  zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  good <- withr::local_tempfile(fileext = ".zip")
+  file.copy(zip, good)
+  unlink(zip)
+  calls <- 0
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) {
+      calls <<- calls + 1
+      if (calls == 1) {
+        file.copy(good, destfile)
+        # A second reader starts the same download and fails halfway.
+        try(download_tse(url, zip), silent = TRUE)
+      } else {
+        writeLines("half a zip", destfile)
+        stop("connection reset")
+      }
+      0L
+    }
+  )
+  votes <- read_votes(2022, uf = "BR")
+  expect_equal(nrow(votes), 5)
+  expect_false(any(grepl("\\.part$", list.files(dir))))
 })
 
-test_that("publish_file() raises a cache error when the rename fails", {
+test_that("a failed move into the cache raises a cache error", {
   dir <- local_cache()
-  from <- file.path(dir, "staged.part")
-  writeLines("data", from)
-  to <- file.path(dir, "occupied")
-  dir.create(to)
-  writeLines("x", file.path(to, "file"))
-  expect_error(publish_file(from, to), class = "eleicoesbr_error_cache")
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  parquet <- cache_path("votes", 2022, "BR", ext = "parquet")
+  local_mocked_bindings(
+    csv_to_parquet = function(zip, parquet_part) {
+      writeLines("parquet bytes", parquet_part)
+      # Something else takes the final name in the meantime.
+      dir.create(parquet)
+      writeLines("x", file.path(parquet, "file"))
+    }
+  )
+  expect_error(read_votes(2022, uf = "BR"), class = "eleicoesbr_error_cache")
+  expect_false(any(grepl("\\.part$", list.files(dir))))
 })
