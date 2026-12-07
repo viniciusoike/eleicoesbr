@@ -26,3 +26,18 @@ test_that("eleicoesbr_cache_clear() empties the cache", {
   eleicoesbr_cache_clear()
   expect_length(list.files(dir), 0)
 })
+
+test_that("eleicoesbr_cache_clear() keeps files it did not create", {
+  dir <- local_cache()
+  file.create(file.path(
+    dir,
+    c(
+      "votacao_secao_2022_BR.parquet",
+      "eleitorado_local_votacao_2022.zip",
+      "votacao_secao_2022_SP.zip-1a2b3c.part",
+      "personal.xlsx"
+    )
+  ))
+  eleicoesbr_cache_clear()
+  expect_equal(list.files(dir), "personal.xlsx")
+})

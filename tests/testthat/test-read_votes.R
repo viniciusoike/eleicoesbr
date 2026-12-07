@@ -39,3 +39,13 @@ test_that("read_votes() validates its arguments", {
 test_that("read_votes() only accepts uf = 'BR' in general elections", {
   expect_error(read_votes(2024, uf = "BR"), "general elections")
 })
+
+test_that("read_votes() works with an apostrophe in the cache path", {
+  dir <- local_cache()
+  quirky <- file.path(dir, "d'oeste")
+  dir.create(quirky)
+  withr::local_options(eleicoesbr.cache_dir = quirky)
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  votes <- read_votes(2022, uf = "BR")
+  expect_equal(nrow(votes), 5)
+})

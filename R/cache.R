@@ -31,10 +31,27 @@ cache_path <- function(dataset, year, uf = NULL, ext) {
   return(path)
 }
 
+#' Files eleicoesbr saved in a cache folder
+#'
+#' TSE archives, their Parquet conversions and leftover staging files, matched
+#' by the dataset prefixes in `tse_datasets`.
+#' @noRd
+cache_files <- function(dir) {
+  prefixes <- vapply(tse_datasets, function(spec) spec$prefix, character(1))
+  pattern <- paste0(
+    "^(",
+    paste(prefixes, collapse = "|"),
+    ")_.+\\.(zip|parquet|part)$"
+  )
+  files <- list.files(dir, pattern = pattern, full.names = TRUE)
+  return(files)
+}
+
 #' Clear the eleicoesbr cache
 #'
-#' Deletes every downloaded archive and Parquet file. The next read
-#' downloads the data again.
+#' Deletes the TSE archives and Parquet files that eleicoesbr saved in the
+#' cache folder. Other files in the folder are kept. The next read downloads
+#' the data again.
 #'
 #' Files are cached in `tools::R_user_dir("eleicoesbr", "cache")`. Set
 #' `options(eleicoesbr.cache_dir = "<folder>")` to use another folder, such
@@ -44,7 +61,7 @@ cache_path <- function(dataset, year, uf = NULL, ext) {
 #' @export
 eleicoesbr_cache_clear <- function() {
   dir <- cache_dir()
-  files <- list.files(dir, full.names = TRUE)
+  files <- cache_files(dir)
   unlink(files)
   cli::cli_inform(c(
     "v" = "Removed {length(files)} file{?s} from {.path {dir}}."

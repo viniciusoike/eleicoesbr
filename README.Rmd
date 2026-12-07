@@ -28,7 +28,10 @@ eleicoesbr downloads Brazilian election results by electoral section and the pol
 
 ```r
 # From R-universe
-install.packages("eleicoesbr", repos = "https://viniciusoike.r-universe.dev")
+install.packages(
+  "eleicoesbr",
+  repos = c("https://viniciusoike.r-universe.dev", "https://cloud.r-project.org")
+)
 
 # Or from GitHub
 # install.packages("remotes")
@@ -37,7 +40,7 @@ remotes::install_github("viniciusoike/eleicoesbr")
 
 ## Votes by section
 
-`read_votes()` returns one row per section, office and candidate. Presidential votes ship in a national file, `uf = "BR"`; every other office ships in state files.
+`read_votes()` returns one row per round, section, office and candidate. Presidential votes ship in a national file, `uf = "BR"`; every other office ships in state files.
 
 ```{r votes}
 library(eleicoesbr)
@@ -52,7 +55,7 @@ votes |>
 
 ## Polling places
 
-`read_polling_places()` returns each section's polling place with its address, neighborhood and coordinates. Join it to the votes by zone and section.
+`read_polling_places()` returns one row per round and section, with the polling place's address, neighborhood and coordinates. Zone and section numbers repeat across states and rounds, so join on all four keys.
 
 ```{r places}
 places <- read_polling_places(2022, round = 2, code_muni_tse = 71072)
@@ -60,8 +63,9 @@ places <- read_polling_places(2022, round = 2, code_muni_tse = 71072)
 votes |>
   filter(nm_votavel == "LUIZ INÁCIO LULA DA SILVA") |>
   left_join(
-    select(places, nr_zona, nr_secao, lat, lon),
-    by = c("nr_zona", "nr_secao")
+    select(places, nr_turno, sg_uf, nr_zona, nr_secao, lat, lon),
+    by = c("nr_turno", "sg_uf", "nr_zona", "nr_secao"),
+    relationship = "many-to-one"
   ) |>
   summarise(
     lula = sum(qt_votos),
@@ -86,4 +90,4 @@ read_votes(2022, uf = "BR", round = 2, lazy = TRUE) |>
 
 ## Cache
 
-The first read of a file downloads it from TSE and converts it to Parquet; later reads use the cached copy. Files live in `tools::R_user_dir("eleicoesbr", "cache")`. To keep them elsewhere, such as an external drive, set `options(eleicoesbr.cache_dir = "<folder>")`. `eleicoesbr_cache_clear()` deletes them.
+The first read of a file downloads it from TSE and converts it to Parquet; later reads use the cached copy. Files live in `tools::R_user_dir("eleicoesbr", "cache")`. To keep them elsewhere, such as an external drive, set `options(eleicoesbr.cache_dir = "<folder>")`. `eleicoesbr_cache_clear()` deletes the files eleicoesbr saved there and keeps everything else.
