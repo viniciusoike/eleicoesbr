@@ -31,7 +31,7 @@ read_votes <- function(
   code_muni_tse = NULL,
   lazy = FALSE
 ) {
-  check_year(year)
+  check_year(year, "votes")
   check_uf(uf, year)
   check_round(round)
   check_code_muni(code_muni_tse)

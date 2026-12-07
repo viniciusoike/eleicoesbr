@@ -29,3 +29,11 @@ test_that("read_polling_places() matches codes with leading zeros", {
   places <- read_polling_places(2022, code_muni_tse = 1120)
   expect_equal(places$nm_municipio, "ACRELÂNDIA")
 })
+
+test_that("read_polling_places() rejects years TSE does not publish", {
+  local_cache()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) stop("no network in tests")
+  )
+  expect_error(read_polling_places(2008), "2010")
+})

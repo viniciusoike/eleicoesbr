@@ -30,3 +30,121 @@ test_that("tse_parquet() reuses an existing parquet file", {
   tse_parquet("votes", 2022, "BR")
   expect_equal(file.mtime(path), before)
 })
+
+test_that("a failed download raises a download error", {
+  local_cache()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) stop("HTTP status was '404'")
+  )
+  expect_error(
+    read_votes(2028, uf = "SP"),
+    class = "eleicoesbr_error_download"
+  )
+})
+
+test_that("an interrupted download leaves nothing in the cache", {
+  dir <- local_cache()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) {
+      writeLines("half a zip", destfile)
+      stop("connection reset")
+    }
+  )
+  expect_error(read_votes(2022, uf = "SP"))
+  expect_length(list.files(dir), 0)
+})
+
+test_that("a failed conversion leaves no Parquet file in the cache", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  local_mocked_bindings(
+    csv_to_parquet = function(zip, parquet) {
+      writeLines("half a parquet", parquet)
+      stop("disk full")
+    }
+  )
+  expect_error(read_votes(2022, uf = "BR"))
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.zip")
+})
+
+test_that("a truncated download that only warns is not cached", {
+  dir <- local_cache()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) {
+      writeLines("half a zip", destfile)
+      warning("downloaded length 10 != reported length 100")
+      0L
+    }
+  )
+  expect_error(
+    read_votes(2022, uf = "SP"),
+    class = "eleicoesbr_error_download"
+  )
+  expect_length(list.files(dir), 0)
+})
+
+test_that("the download error reports the HTTP status", {
+  local_cache()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) {
+      warning("cannot open URL: HTTP status was '404 Not Found'")
+      stop("cannot open URL")
+    }
+  )
+  expect_error(read_votes(2028, uf = "SP"), "404 Not Found")
+})
+
+test_that("a non-zip response is not cached, whatever the download method", {
+  dir <- local_cache()
+  page <- withr::local_tempfile(fileext = ".html")
+  writeLines("<html>404 Not Found</html>", page)
+  local_mocked_bindings(tse_url = function(...) paste0("file://", page))
+  withr::local_options(download.file.method = "curl")
+  expect_error(
+    read_votes(2028, uf = "SP"),
+    class = "eleicoesbr_error_download"
+  )
+  expect_length(list.files(dir), 0)
+})
+
+test_that("an overlapping failed download does not spoil a finished one", {
+  dir <- local_cache()
+  zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  good <- withr::local_tempfile(fileext = ".zip")
+  file.copy(zip, good)
+  unlink(zip)
+  calls <- 0
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) {
+      calls <<- calls + 1
+      if (calls == 1) {
+        file.copy(good, destfile)
+        # A second reader starts the same download and fails halfway.
+        try(download_tse(url, zip), silent = TRUE)
+      } else {
+        writeLines("half a zip", destfile)
+        stop("connection reset")
+      }
+      0L
+    }
+  )
+  votes <- read_votes(2022, uf = "BR")
+  expect_equal(nrow(votes), 5)
+  expect_false(any(grepl("\\.part$", list.files(dir))))
+})
+
+test_that("a failed move into the cache raises a cache error", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  parquet <- cache_path("votes", 2022, "BR", ext = "parquet")
+  local_mocked_bindings(
+    csv_to_parquet = function(zip, parquet_part) {
+      writeLines("parquet bytes", parquet_part)
+      # Something else takes the final name in the meantime.
+      dir.create(parquet)
+      writeLines("x", file.path(parquet, "file"))
+    }
+  )
+  expect_error(read_votes(2022, uf = "BR"), class = "eleicoesbr_error_cache")
+  expect_false(any(grepl("\\.part$", list.files(dir))))
+})

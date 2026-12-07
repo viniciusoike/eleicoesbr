@@ -31,17 +31,19 @@ ufs <- c(
 )
 
 #' Elections happen every even year; general (federal and state) elections
-#' in years divisible by four plus two, municipal ones in the others.
+#' in years divisible by four plus two, municipal ones in the others. Each
+#' dataset starts in its own first published year.
 #' @noRd
-check_year <- function(year, call = rlang::caller_env()) {
+check_year <- function(year, dataset, call = rlang::caller_env()) {
+  first_year <- tse_datasets[[dataset]]$first_year
   ok <- is.numeric(year) &&
     length(year) == 1 &&
     !is.na(year) &&
     year %% 2 == 0 &&
-    year >= 2008
+    year >= first_year
   if (!ok) {
     cli::cli_abort(
-      "{.arg year} must be a single election year from 2008 on, not {.val {year}}.",
+      "{.arg year} must be a single election year from {first_year} on, not {.val {year}}.",
       call = call
     )
   }

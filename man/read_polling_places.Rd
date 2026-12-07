@@ -7,7 +7,7 @@
 read_polling_places(year, round = NULL, code_muni_tse = NULL, lazy = FALSE)
 }
 \arguments{
-\item{year}{Election year, from 2008 on.}
+\item{year}{Election year, from 2010 on.}
 
 \item{round}{Election round, \code{1} or \code{2}. \code{NULL} keeps both.}
 
