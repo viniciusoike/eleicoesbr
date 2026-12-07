@@ -31,17 +31,49 @@ cache_path <- function(dataset, year, uf = NULL, ext) {
   return(path)
 }
 
+#' Files eleicoesbr saved in a cache folder
+#'
+#' Only names the package generates: `<prefix>_<year>[_<uf>].zip`, its
+#' `.parquet` conversion, and staging files `<name>-<hex>.part` left by an
+#' interrupted run.
+#' @noRd
+cache_files <- function(dir) {
+  names <- vapply(
+    tse_datasets,
+    function(spec) {
+      uf <- if (spec$by_uf) {
+        paste0("_(", paste(c(ufs, "BR"), collapse = "|"), ")")
+      }
+      paste0(spec$prefix, "_[0-9]{4}", uf)
+    },
+    character(1)
+  )
+  pattern <- paste0(
+    "^(",
+    paste(names, collapse = "|"),
+    ")\\.(zip|parquet)(-[0-9a-f]+\\.part)?$"
+  )
+  files <- list.files(dir, pattern = pattern, full.names = TRUE)
+  return(files)
+}
+
 #' Clear the eleicoesbr cache
 #'
-#' Deletes every downloaded archive and Parquet file. The next read
-#' downloads the data again.
+#' Deletes the TSE archives and Parquet files that eleicoesbr saved in the
+#' cache folder. Other files in the folder are kept. The next read downloads
+#' the data again.
+#'
+#' Files are cached in `tools::R_user_dir("eleicoesbr", "cache")`. Set
+#' `options(eleicoesbr.cache_dir = "<folder>")` to use another folder, such
+#' as an external drive.
 #'
 #' @return The cache folder, invisibly.
 #' @export
 eleicoesbr_cache_clear <- function() {
   dir <- cache_dir()
-  files <- list.files(dir, full.names = TRUE)
-  unlink(files)
+  files <- cache_files(dir)
+  # file.remove() takes paths literally; unlink() would expand [ ] and *.
+  file.remove(files)
   cli::cli_inform(c(
     "v" = "Removed {length(files)} file{?s} from {.path {dir}}."
   ))

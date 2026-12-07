@@ -26,3 +26,49 @@ test_that("eleicoesbr_cache_clear() empties the cache", {
   eleicoesbr_cache_clear()
   expect_length(list.files(dir), 0)
 })
+
+test_that("eleicoesbr_cache_clear() keeps files it did not create", {
+  dir <- local_cache()
+  file.create(file.path(
+    dir,
+    c(
+      "votacao_secao_2022_BR.parquet",
+      "eleitorado_local_votacao_2022.zip",
+      "votacao_secao_2022_SP.zip-1a2b3c.part",
+      "personal.xlsx"
+    )
+  ))
+  eleicoesbr_cache_clear()
+  expect_equal(list.files(dir), "personal.xlsx")
+})
+
+test_that("eleicoesbr_cache_clear() keeps look-alike files", {
+  dir <- local_cache()
+  file.create(file.path(
+    dir,
+    c(
+      "votacao_secao_2022_SP.parquet",
+      "votacao_secao_2022_SP_backup.parquet",
+      "eleitorado_local_votacao_2022_old.zip"
+    )
+  ))
+  eleicoesbr_cache_clear()
+  expect_setequal(
+    list.files(dir),
+    c("votacao_secao_2022_SP_backup.parquet", "eleitorado_local_votacao_2022_old.zip")
+  )
+})
+
+test_that("eleicoesbr_cache_clear() reads the folder name literally", {
+  root <- withr::local_tempdir()
+  cache <- file.path(root, "cache[TSE]")
+  sibling <- file.path(root, "cacheT")
+  dir.create(cache)
+  dir.create(sibling)
+  name <- "votacao_secao_2022_SP.parquet"
+  file.create(file.path(c(cache, sibling), name))
+  withr::local_options(eleicoesbr.cache_dir = cache)
+  eleicoesbr_cache_clear()
+  expect_length(list.files(cache), 0)
+  expect_equal(list.files(sibling), name)
+})

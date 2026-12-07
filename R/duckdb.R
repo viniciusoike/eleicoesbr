@@ -18,8 +18,12 @@ duckdb_con <- function() {
 #' Lazy table over a Parquet file
 #' @noRd
 parquet_tbl <- function(path) {
-  sql <- sprintf("SELECT * FROM read_parquet('%s')", path)
-  return(dplyr::tbl(duckdb_con(), dbplyr::sql(sql)))
+  con <- duckdb_con()
+  sql <- sprintf(
+    "SELECT * FROM read_parquet(%s)",
+    DBI::dbQuoteString(con, path)
+  )
+  return(dplyr::tbl(con, dbplyr::sql(sql)))
 }
 
 #' Collect a lazy table unless the caller asked for it lazy

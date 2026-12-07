@@ -1,0 +1,25 @@
+url: https://viniciusoike.github.io/eleicoesbr/
+
+template:
+  bootstrap: 5
+  bslib:
+    bootswatch: yeti
+    base_font: {google: "Lato"}
+    heading_font: {google: "Lora"}
+    code_font: {google: "Fira Code"}
+    "code-font-size": 0.82em
+    primary: "#1E3A5F"
+
+navbar:
+  structure:
+    left: [intro, reference, news]
+    right: [search, github]
+
+reference:
+  - title: Read data
+    contents:
+      - read_votes
+      - read_polling_places
+  - title: Cache
+    contents:
+      - eleicoesbr_cache_clear

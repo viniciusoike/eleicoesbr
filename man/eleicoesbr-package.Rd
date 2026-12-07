@@ -6,10 +6,19 @@
 \alias{eleicoesbr-package}
 \title{eleicoesbr: Download Brazilian Electoral Results by Section and Polling Place}
 \description{
-Download, cache and query section-level electoral results and polling places published by the Brazilian Superior Electoral Court (TSE).
+Download, cache and query section-level electoral results and polling places published by the Brazilian Superior Electoral Court (TSE) at \url{https://dadosabertos.tse.jus.br/}. Files are cached locally as 'Parquet' and queried with 'DuckDB', so whole-state results can be filtered before they are loaded into memory.
+}
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/viniciusoike/eleicoesbr}
+  \item \url{https://viniciusoike.github.io/eleicoesbr/}
+  \item Report bugs at \url{https://github.com/viniciusoike/eleicoesbr/issues}
+}
+
 }
 \author{
-\strong{Maintainer}: Vinicius Reginatto \email{viniciusoike@gmail.com}
+\strong{Maintainer}: Vinicius Oike \email{viniciusoike@gmail.com} (\href{https://orcid.org/0009-0005-8015-9189}{ORCID}) [copyright holder]
 
 }
 \keyword{internal}

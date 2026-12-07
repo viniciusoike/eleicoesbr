@@ -184,10 +184,10 @@ csv_to_parquet <- function(zip, parquet) {
   cli::cli_inform(c("i" = "Converting {.file {csv}} to Parquet."))
   con <- duckdb_con()
   sql <- sprintf(
-    "COPY (SELECT * FROM read_csv('%s', delim = ';', encoding = 'latin-1',
-       normalize_names = true)) TO '%s' (FORMAT parquet)",
-    file.path(tmp, csv),
-    parquet
+    "COPY (SELECT * FROM read_csv(%s, delim = ';', encoding = 'latin-1',
+       normalize_names = true)) TO %s (FORMAT parquet)",
+    DBI::dbQuoteString(con, file.path(tmp, csv)),
+    DBI::dbQuoteString(con, parquet)
   )
   DBI::dbExecute(con, sql)
   return(invisible(parquet))
