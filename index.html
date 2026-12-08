@@ -15,6 +15,7 @@
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Download Brazilian Electoral Results by Section and Polling Place">
 <meta name="description" content="Download, cache and query section-level electoral results and polling places published by the Brazilian Superior Electoral Court (TSE) at &lt;https://dadosabertos.tse.jus.br/&gt;. Files are cached locally as Parquet and queried with DuckDB, so whole-state results can be filtered before they are loaded into memory.">
 <meta property="og:description" content="Download, cache and query section-level electoral results and polling places published by the Brazilian Superior Electoral Court (TSE) at &lt;https://dadosabertos.tse.jus.br/&gt;. Files are cached locally as Parquet and queried with DuckDB, so whole-state results can be filtered before they are loaded into memory.">
+<meta property="og:image" content="https://viniciusoike.github.io/eleicoesbr/logo.png">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -49,8 +50,10 @@
 </nav><div class="container template-home">
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
-<div class="page-header"><h1 id="eleicoesbr">eleicoesbr<a class="anchor" aria-label="anchor" href="#eleicoesbr"></a>
-</h1></div>
+<div class="page-header">
+<img src="logo.png" class="logo" alt=""><h1 id="eleicoesbr-">eleicoesbr <a class="anchor" aria-label="anchor" href="#eleicoesbr-"></a>
+</h1>
+</div>
 <!-- badges: start -->
 
 <p>eleicoesbr downloads Brazilian election results by electoral section and the polling places where each section votes, as published by the Superior Electoral Court (<a href="https://dadosabertos.tse.jus.br/" class="external-link">TSE</a>). Files are cached locally as Parquet and queried with DuckDB.</p>
