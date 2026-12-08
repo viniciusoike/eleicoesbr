@@ -3,18 +3,19 @@
 #' Downloads TSE results by electoral section (`votacao_secao`) on first use,
 #' caches them as Parquet, and returns the requested rows.
 #'
-#' Presidential votes ship in a separate national archive: use `uf = "BR"`
-#' for them. State archives hold every other office.
+#' TSE publishes presidential votes in a separate national file, read with
+#' `uf = "BR"`. State files hold every other office.
 #'
 #' @param year Election year, from 2008 on.
-#' @param uf State abbreviation, or `"BR"` for president (general elections
-#'   only).
-#' @param round Election round, `1` or `2`. `NULL` keeps both.
-#' @param code_muni_tse TSE municipality codes to keep. `NULL` keeps all.
-#'   TSE codes differ from IBGE codes; São Paulo is `71072`.
+#' @param uf State abbreviation, or `"BR"` for president. The national file
+#'   exists only in general-election years (2010, 2014, ...).
+#' @param round Election round, `1` or `2`. `NULL`, the default, keeps both.
+#' @param code_muni_tse TSE municipality codes to keep. `NULL`, the default,
+#'   keeps all. TSE codes differ from IBGE codes. São Paulo, for example, is
+#'   `71072`.
 #' @param lazy If `TRUE`, return a lazy DuckDB table to filter further and
-#'   [dplyr::collect()] yourself. Useful for whole-state files, which can
-#'   hold tens of millions of rows.
+#'   [dplyr::collect()] yourself. Useful for large files, which can hold tens
+#'   of millions of rows.
 #'
 #' @return A tibble, or a lazy table when `lazy = TRUE`. Column names are the
 #'   TSE names in lowercase.

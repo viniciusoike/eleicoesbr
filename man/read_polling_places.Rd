@@ -9,27 +9,28 @@ read_polling_places(year, round = NULL, code_muni_tse = NULL, lazy = FALSE)
 \arguments{
 \item{year}{Election year, from 2010 on.}
 
-\item{round}{Election round, \code{1} or \code{2}. \code{NULL} keeps both.}
+\item{round}{Election round, \code{1} or \code{2}. \code{NULL}, the default, keeps both.}
 
-\item{code_muni_tse}{TSE municipality codes to keep. \code{NULL} keeps all.
-TSE codes differ from IBGE codes; São Paulo is \code{71072}.}
+\item{code_muni_tse}{TSE municipality codes to keep. \code{NULL}, the default,
+keeps all. TSE codes differ from IBGE codes. São Paulo, for example, is
+\code{71072}.}
 
 \item{lazy}{If \code{TRUE}, return a lazy DuckDB table to filter further and
-\code{\link[dplyr:compute]{dplyr::collect()}} yourself. Useful for whole-state files, which can
-hold tens of millions of rows.}
+\code{\link[dplyr:compute]{dplyr::collect()}} yourself. Useful for large files, which can hold tens
+of millions of rows.}
 }
 \value{
-A tibble, or a lazy table when \code{lazy = TRUE}, with the TSE columns
-in lowercase plus numeric \code{lat} and \code{lon}.
+A tibble, or a lazy table when \code{lazy = TRUE}. Column names are the
+TSE names in lowercase, plus numeric \code{lat} and \code{lon}.
 }
 \description{
 Downloads the TSE polling-place file (\code{eleitorado_local_votacao}) on first
-use, caches it as Parquet, and returns one row per electoral section with
-the coordinates of its polling place.
+use, caches it as Parquet, and returns one row per round and electoral
+section, with the address and coordinates of its polling place.
 }
 \details{
-TSE codes missing coordinates as \code{-1}; these come back as \code{NA} in \code{lat}
-and \code{lon}.
+TSE records missing coordinates as \code{-1}, and \code{lat} and \code{lon} return them
+as \code{NA}.
 }
 \examples{
 \dontrun{

@@ -11,11 +11,12 @@
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
-eleicoesbr downloads Brazilian election results by electoral section and
-the polling places where each section votes, as published by the
-Superior Electoral Court ([TSE](https://dadosabertos.tse.jus.br/)).
-Files are cached locally as Parquet and queried with DuckDB. Votes by
-section are available from 2008 on, and polling places from 2010 on.
+eleicoesbr downloads two datasets from the Brazilian Superior Electoral
+Court (Tribunal Superior Eleitoral,
+[TSE](https://dadosabertos.tse.jus.br/)): election results by electoral
+section, and the polling place of each section. The package caches the
+files locally as Parquet and queries them with DuckDB. Votes by section
+are available from 2008 on, and polling places from 2010 on.
 
 ## Installation
 
@@ -34,8 +35,9 @@ remotes::install_github("viniciusoike/eleicoesbr")
 ## Votes by section
 
 `read_votes()` returns one row per round, section, office and candidate.
-Presidential votes ship in a national file, `uf = "BR"`; every other
-office ships in state files.
+TSE publishes presidential votes in a national file, read with
+`uf = "BR"`, and every other office in state files. The national file
+exists only in general-election years (2010, 2014, …).
 
 ``` r
 library(eleicoesbr)
@@ -58,8 +60,9 @@ votes |>
 ## Polling places
 
 `read_polling_places()` returns one row per round and section, with the
-polling place’s address, neighborhood and coordinates. Zone and section
-numbers repeat across states and rounds, so join on all four keys.
+polling place’s address, neighborhood and coordinates. Zone numbers
+repeat across states, and section numbers repeat across zones and
+rounds, so join on `nr_turno`, `sg_uf`, `nr_zona` and `nr_secao`.
 
 ``` r
 places <- read_polling_places(2022, round = 2, code_muni_tse = 71072)
@@ -89,9 +92,9 @@ votes |>
 
 ## Large files
 
-State files can hold tens of millions of rows. With `lazy = TRUE`, the
-read functions return a DuckDB table: filter and aggregate it first,
-then `collect()` the result.
+The larger files hold tens of millions of rows. With `lazy = TRUE`, the
+read functions return a lazy DuckDB table. Filter and aggregate it, then
+`collect()` the result.
 
 ``` r
 read_votes(2022, uf = "BR", round = 2, lazy = TRUE) |>
@@ -112,9 +115,9 @@ read_votes(2022, uf = "BR", round = 2, lazy = TRUE) |>
 
 ## Cache
 
-The first read of a file downloads it from TSE and converts it to
-Parquet; later reads use the cached copy. Files live in
-`tools::R_user_dir("eleicoesbr", "cache")`. To keep them elsewhere, such
-as an external drive, set `options(eleicoesbr.cache_dir = "<folder>")`.
-`eleicoesbr_cache_clear()` deletes the files eleicoesbr saved there and
-keeps everything else.
+The first read of a file downloads the archive from TSE and converts it
+to Parquet. eleicoesbr keeps both, and later reads use the Parquet copy.
+Files live in `tools::R_user_dir("eleicoesbr", "cache")`. To keep them
+elsewhere, such as an external drive, set
+`options(eleicoesbr.cache_dir = "<folder>")`. `eleicoesbr_cache_clear()`
+deletes the files eleicoesbr saved there and keeps everything else.
