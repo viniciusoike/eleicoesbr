@@ -14,7 +14,8 @@ experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](h
 eleicoesbr downloads Brazilian election results by electoral section and
 the polling places where each section votes, as published by the
 Superior Electoral Court ([TSE](https://dadosabertos.tse.jus.br/)).
-Files are cached locally as Parquet and queried with DuckDB.
+Files are cached locally as Parquet and queried with DuckDB. Votes by
+section are available from 2008 on, and polling places from 2010 on.
 
 ## Installation
 
