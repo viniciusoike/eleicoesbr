@@ -10,12 +10,12 @@
 Source:
 [`inst/CITATION`](https://github.com/viniciusoike/eleicoesbr/blob/main/inst/CITATION)
 
-Oike V (2026). *eleicoesbr: Download Brazilian Electoral Results by
-Section and Polling Place*. R package version 0.1.0,
+Oike V (2026). *eleicoesbr: Download Brazilian Election Results and
+Polling Places by Section*. R package version 0.1.0,
 <https://github.com/viniciusoike/eleicoesbr>.
 
     @Manual{,
-      title = {eleicoesbr: Download Brazilian Electoral Results by Section and Polling Place},
+      title = {eleicoesbr: Download Brazilian Election Results and Polling Places by Section},
       author = {Vinicius Oike},
       year = {2026},
       note = {R package version 0.1.0},

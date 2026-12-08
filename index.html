@@ -4,7 +4,12 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Download Brazilian Electoral Results by Section and Polling Place • eleicoesbr</title>
+<title>Download Brazilian Election Results and Polling Places by Section • eleicoesbr</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
+<link rel="icon" type="”image/svg+xml”" href="favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" sizes="any" href="favicon.ico">
+<link rel="manifest" href="site.webmanifest">
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Lato-0.5.0/font.css" rel="stylesheet">
@@ -12,9 +17,9 @@
 <link href="deps/Lora-0.5.0/font.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Download Brazilian Electoral Results by Section and Polling Place">
-<meta name="description" content="Download, cache and query section-level electoral results and polling places published by the Brazilian Superior Electoral Court (TSE) at &lt;https://dadosabertos.tse.jus.br/&gt;. Files are cached locally as Parquet and queried with DuckDB, so whole-state results can be filtered before they are loaded into memory.">
-<meta property="og:description" content="Download, cache and query section-level electoral results and polling places published by the Brazilian Superior Electoral Court (TSE) at &lt;https://dadosabertos.tse.jus.br/&gt;. Files are cached locally as Parquet and queried with DuckDB, so whole-state results can be filtered before they are loaded into memory.">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Download Brazilian Election Results and Polling Places by Section">
+<meta name="description" content="Download, cache and query section-level election results and polling places published by the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, TSE) at &lt;https://dadosabertos.tse.jus.br/&gt;. Files are cached locally as Parquet and queried with DuckDB, so users can filter whole-state results before loading them into memory.">
+<meta property="og:description" content="Download, cache and query section-level election results and polling places published by the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, TSE) at &lt;https://dadosabertos.tse.jus.br/&gt;. Files are cached locally as Parquet and queried with DuckDB, so users can filter whole-state results before loading them into memory.">
 <meta property="og:image" content="https://viniciusoike.github.io/eleicoesbr/logo.png">
 </head>
 <body>
@@ -56,7 +61,7 @@
 </div>
 <!-- badges: start -->
 
-<p>eleicoesbr downloads Brazilian election results by electoral section and the polling places where each section votes, as published by the Superior Electoral Court (<a href="https://dadosabertos.tse.jus.br/" class="external-link">TSE</a>). Files are cached locally as Parquet and queried with DuckDB. Votes by section are available from 2008 on, and polling places from 2010 on.</p>
+<p>eleicoesbr downloads two datasets from the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, <a href="https://dadosabertos.tse.jus.br/" class="external-link">TSE</a>): election results by electoral section, and the polling place of each section. The package caches the files locally as Parquet and queries them with DuckDB. Votes by section are available from 2008 on, and polling places from 2010 on.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -74,7 +79,7 @@
 <div class="section level2">
 <h2 id="votes-by-section">Votes by section<a class="anchor" aria-label="anchor" href="#votes-by-section"></a>
 </h2>
-<p><code><a href="reference/read_votes.html">read_votes()</a></code> returns one row per round, section, office and candidate. Presidential votes ship in a national file, <code>uf = "BR"</code>; every other office ships in state files.</p>
+<p><code><a href="reference/read_votes.html">read_votes()</a></code> returns one row per round, section, office and candidate. TSE publishes presidential votes in a national file, read with <code>uf = "BR"</code>, and every other office in state files. The national file exists only in general-election years (2010, 2014, …).</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/viniciusoike/eleicoesbr" class="external-link">eleicoesbr</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
@@ -95,7 +100,7 @@
 <div class="section level2">
 <h2 id="polling-places">Polling places<a class="anchor" aria-label="anchor" href="#polling-places"></a>
 </h2>
-<p><code><a href="reference/read_polling_places.html">read_polling_places()</a></code> returns one row per round and section, with the polling place’s address, neighborhood and coordinates. Zone and section numbers repeat across states and rounds, so join on all four keys.</p>
+<p><code><a href="reference/read_polling_places.html">read_polling_places()</a></code> returns one row per round and section, with the polling place’s address, neighborhood and coordinates. Zone numbers repeat across states, and section numbers repeat across zones and rounds, so join on <code>nr_turno</code>, <code>sg_uf</code>, <code>nr_zona</code> and <code>nr_secao</code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">places</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_polling_places.html">read_polling_places</a></span><span class="op">(</span><span class="fl">2022</span>, round <span class="op">=</span> <span class="fl">2</span>, code_muni_tse <span class="op">=</span> <span class="fl">71072</span><span class="op">)</span></span>
 <span></span>
@@ -124,7 +129,7 @@
 <div class="section level2">
 <h2 id="large-files">Large files<a class="anchor" aria-label="anchor" href="#large-files"></a>
 </h2>
-<p>State files can hold tens of millions of rows. With <code>lazy = TRUE</code>, the read functions return a DuckDB table: filter and aggregate it first, then <code><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect()</a></code> the result.</p>
+<p>The larger files hold tens of millions of rows. With <code>lazy = TRUE</code>, the read functions return a lazy DuckDB table. Filter and aggregate it, then <code><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect()</a></code> the result.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/read_votes.html">read_votes</a></span><span class="op">(</span><span class="fl">2022</span>, uf <span class="op">=</span> <span class="st">"BR"</span>, round <span class="op">=</span> <span class="fl">2</span>, lazy <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">nm_votavel</span> <span class="op">==</span> <span class="st">"LUIZ INÁCIO LULA DA SILVA"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -144,7 +149,7 @@
 <div class="section level2">
 <h2 id="cache">Cache<a class="anchor" aria-label="anchor" href="#cache"></a>
 </h2>
-<p>The first read of a file downloads it from TSE and converts it to Parquet; later reads use the cached copy. Files live in <code>tools::R_user_dir("eleicoesbr", "cache")</code>. To keep them elsewhere, such as an external drive, set <code>options(eleicoesbr.cache_dir = "&lt;folder&gt;")</code>. <code><a href="reference/eleicoesbr_cache_clear.html">eleicoesbr_cache_clear()</a></code> deletes the files eleicoesbr saved there and keeps everything else.</p>
+<p>The first read of a file downloads the archive from TSE and converts it to Parquet. eleicoesbr keeps both, and later reads use the Parquet copy. Files live in <code>tools::R_user_dir("eleicoesbr", "cache")</code>. To keep them elsewhere, such as an external drive, set <code>options(eleicoesbr.cache_dir = "&lt;folder&gt;")</code>. <code><a href="reference/eleicoesbr_cache_clear.html">eleicoesbr_cache_clear()</a></code> deletes the files eleicoesbr saved there and keeps everything else.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">

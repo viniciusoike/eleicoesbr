@@ -1,8 +1,9 @@
 # Read polling places
 
 Downloads the TSE polling-place file (`eleitorado_local_votacao`) on
-first use, caches it as Parquet, and returns one row per electoral
-section with the coordinates of its polling place.
+first use, caches it as Parquet, and returns one row per round and
+electoral section, with the address and coordinates of its polling
+place.
 
 ## Usage
 
@@ -18,29 +19,29 @@ read_polling_places(year, round = NULL, code_muni_tse = NULL, lazy = FALSE)
 
 - round:
 
-  Election round, `1` or `2`. `NULL` keeps both.
+  Election round, `1` or `2`. `NULL`, the default, keeps both.
 
 - code_muni_tse:
 
-  TSE municipality codes to keep. `NULL` keeps all. TSE codes differ
-  from IBGE codes; São Paulo is `71072`.
+  TSE municipality codes to keep. `NULL`, the default, keeps all. TSE
+  codes differ from IBGE codes. São Paulo, for example, is `71072`.
 
 - lazy:
 
   If `TRUE`, return a lazy DuckDB table to filter further and
   [`dplyr::collect()`](https://dplyr.tidyverse.org/reference/compute.html)
-  yourself. Useful for whole-state files, which can hold tens of
-  millions of rows.
+  yourself. Useful for large files, which can hold tens of millions of
+  rows.
 
 ## Value
 
-A tibble, or a lazy table when `lazy = TRUE`, with the TSE columns in
-lowercase plus numeric `lat` and `lon`.
+A tibble, or a lazy table when `lazy = TRUE`. Column names are the TSE
+names in lowercase, plus numeric `lat` and `lon`.
 
 ## Details
 
-TSE codes missing coordinates as `-1`; these come back as `NA` in `lat`
-and `lon`.
+TSE records missing coordinates as `-1`, and `lat` and `lon` return them
+as `NA`.
 
 ## Examples
 

@@ -17,23 +17,24 @@ read_votes(year, uf, round = NULL, code_muni_tse = NULL, lazy = FALSE)
 
 - uf:
 
-  State abbreviation, or `"BR"` for president (general elections only).
+  State abbreviation, or `"BR"` for president. The national file exists
+  only in general-election years (2010, 2014, ...).
 
 - round:
 
-  Election round, `1` or `2`. `NULL` keeps both.
+  Election round, `1` or `2`. `NULL`, the default, keeps both.
 
 - code_muni_tse:
 
-  TSE municipality codes to keep. `NULL` keeps all. TSE codes differ
-  from IBGE codes; São Paulo is `71072`.
+  TSE municipality codes to keep. `NULL`, the default, keeps all. TSE
+  codes differ from IBGE codes. São Paulo, for example, is `71072`.
 
 - lazy:
 
   If `TRUE`, return a lazy DuckDB table to filter further and
   [`dplyr::collect()`](https://dplyr.tidyverse.org/reference/compute.html)
-  yourself. Useful for whole-state files, which can hold tens of
-  millions of rows.
+  yourself. Useful for large files, which can hold tens of millions of
+  rows.
 
 ## Value
 
@@ -42,8 +43,8 @@ names in lowercase.
 
 ## Details
 
-Presidential votes ship in a separate national archive: use `uf = "BR"`
-for them. State archives hold every other office.
+TSE publishes presidential votes in a separate national file, read with
+`uf = "BR"`. State files hold every other office.
 
 ## Examples
 
