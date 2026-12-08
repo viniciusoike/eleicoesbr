@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/viniciusoike/eleicoesbr/blob/main/DESCRIPTION)
+[`inst/CITATION`](https://github.com/viniciusoike/eleicoesbr/blob/main/inst/CITATION)
 
 Oike V (2026). *eleicoesbr: Download Brazilian Electoral Results by
 Section and Polling Place*. R package version 0.1.0,
