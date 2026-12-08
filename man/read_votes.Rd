@@ -9,17 +9,18 @@ read_votes(year, uf, round = NULL, code_muni_tse = NULL, lazy = FALSE)
 \arguments{
 \item{year}{Election year, from 2008 on.}
 
-\item{uf}{State abbreviation, or \code{"BR"} for president (general elections
-only).}
+\item{uf}{State abbreviation, or \code{"BR"} for president. The national file
+exists only in general-election years (2010, 2014, ...).}
 
-\item{round}{Election round, \code{1} or \code{2}. \code{NULL} keeps both.}
+\item{round}{Election round, \code{1} or \code{2}. \code{NULL}, the default, keeps both.}
 
-\item{code_muni_tse}{TSE municipality codes to keep. \code{NULL} keeps all.
-TSE codes differ from IBGE codes; São Paulo is \code{71072}.}
+\item{code_muni_tse}{TSE municipality codes to keep. \code{NULL}, the default,
+keeps all. TSE codes differ from IBGE codes. São Paulo, for example, is
+\code{71072}.}
 
 \item{lazy}{If \code{TRUE}, return a lazy DuckDB table to filter further and
-\code{\link[dplyr:compute]{dplyr::collect()}} yourself. Useful for whole-state files, which can
-hold tens of millions of rows.}
+\code{\link[dplyr:compute]{dplyr::collect()}} yourself. Useful for large files, which can hold tens
+of millions of rows.}
 }
 \value{
 A tibble, or a lazy table when \code{lazy = TRUE}. Column names are the
@@ -30,8 +31,8 @@ Downloads TSE results by electoral section (\code{votacao_secao}) on first use,
 caches them as Parquet, and returns the requested rows.
 }
 \details{
-Presidential votes ship in a separate national archive: use \code{uf = "BR"}
-for them. State archives hold every other office.
+TSE publishes presidential votes in a separate national file, read with
+\code{uf = "BR"}. State files hold every other office.
 }
 \examples{
 \dontrun{

@@ -10,9 +10,9 @@ eleicoesbr_cache_clear()
 The cache folder, invisibly.
 }
 \description{
-Deletes the TSE archives and Parquet files that eleicoesbr saved in the
-cache folder. Other files in the folder are kept. The next read downloads
-the data again.
+Deletes the TSE archives, Parquet files and leftover partial downloads
+that eleicoesbr saved in the cache folder. It keeps other files in the
+folder. The next read downloads the data again.
 }
 \details{
 Files are cached in \code{tools::R_user_dir("eleicoesbr", "cache")}. Set

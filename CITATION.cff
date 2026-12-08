@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "To cite eleicoesbr in publications, use the metadata below."
 type: software
-title: "eleicoesbr: Download Brazilian Electoral Results by Section and Polling Place"
-abstract: "Download, cache and query section-level electoral results and polling places published by the Brazilian Superior Electoral Court (TSE). Files are cached locally as Parquet and queried with DuckDB."
+title: "eleicoesbr: Download Brazilian Election Results and Polling Places by Section"
+abstract: "Download, cache and query section-level election results and polling places published by the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, TSE). Files are cached locally as Parquet and queried with DuckDB."
 authors:
   - family-names: Oike
     given-names: Vinicius

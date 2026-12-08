@@ -59,9 +59,9 @@ cache_files <- function(dir) {
 
 #' Clear the eleicoesbr cache
 #'
-#' Deletes the TSE archives and Parquet files that eleicoesbr saved in the
-#' cache folder. Other files in the folder are kept. The next read downloads
-#' the data again.
+#' Deletes the TSE archives, Parquet files and leftover partial downloads
+#' that eleicoesbr saved in the cache folder. It keeps other files in the
+#' folder. The next read downloads the data again.
 #'
 #' Files are cached in `tools::R_user_dir("eleicoesbr", "cache")`. Set
 #' `options(eleicoesbr.cache_dir = "<folder>")` to use another folder, such

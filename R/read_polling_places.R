@@ -1,17 +1,17 @@
 #' Read polling places
 #'
 #' Downloads the TSE polling-place file (`eleitorado_local_votacao`) on first
-#' use, caches it as Parquet, and returns one row per electoral section with
-#' the coordinates of its polling place.
+#' use, caches it as Parquet, and returns one row per round and electoral
+#' section, with the address and coordinates of its polling place.
 #'
-#' TSE codes missing coordinates as `-1`; these come back as `NA` in `lat`
-#' and `lon`.
+#' TSE records missing coordinates as `-1`, and `lat` and `lon` return them
+#' as `NA`.
 #'
 #' @param year Election year, from 2010 on.
 #' @inheritParams read_votes
 #'
-#' @return A tibble, or a lazy table when `lazy = TRUE`, with the TSE columns
-#'   in lowercase plus numeric `lat` and `lon`.
+#' @return A tibble, or a lazy table when `lazy = TRUE`. Column names are the
+#'   TSE names in lowercase, plus numeric `lat` and `lon`.
 #' @export
 #' @examples
 #' \dontrun{
