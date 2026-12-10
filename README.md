@@ -134,9 +134,9 @@ read_votes(2022, uf = "BR", round = 2, lazy = TRUE) |>
 
 ## Cache
 
-The first read of a file downloads the archive from TSE and converts it
-to Parquet. eleicoesbr keeps both, and later reads use the Parquet copy.
-Files live in `tools::R_user_dir("eleicoesbr", "cache")`. To keep them
+The first read of a file downloads the archive from TSE, converts it to
+Parquet and deletes the archive. Later reads use the Parquet copy. Files
+live in `tools::R_user_dir("eleicoesbr", "cache")`. To keep them
 elsewhere, such as an external drive, set
 `options(eleicoesbr.cache_dir = "<folder>")`. `eleicoesbr_cache_clear()`
 deletes the files eleicoesbr saved there and keeps everything else.

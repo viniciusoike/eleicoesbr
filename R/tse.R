@@ -39,31 +39,100 @@ tse_url <- function(dataset, year, uf = NULL) {
 #' Local Parquet copy of a TSE archive
 #'
 #' Downloads the archive unless it is already cached, then converts its CSV
-#' to Parquet once. Later calls return the cached Parquet file. Column names
-#' are lowercased during conversion.
+#' to Parquet once and deletes the archive. Later calls return the cached
+#' Parquet file, deleting any archive left next to it. Column names are
+#' lowercased during conversion.
 #'
 #' Both steps write to a unique staging file and rename it when done, so a
 #' failed, interrupted or concurrent run never leaves a truncated file under
-#' the final name.
+#' the final name. A failed conversion keeps the archive, so the next call
+#' converts it without downloading again. When another reader publishes the
+#' Parquet file while this one downloads or converts, a failure in either
+#' step returns that reader's file instead.
 #'
 #' @return Path to the Parquet file.
 #' @noRd
 tse_parquet <- function(dataset, year, uf = NULL) {
   parquet <- cache_path(dataset, year, uf, ext = "parquet")
+  zip <- cache_path(dataset, year, uf, ext = "zip")
   if (file.exists(parquet)) {
+    remove_archive(zip)
     return(parquet)
   }
 
-  zip <- cache_path(dataset, year, uf, ext = "zip")
   if (!file.exists(zip)) {
-    download_tse(tse_url(dataset, year, uf), zip)
+    downloaded <- unless_published(
+      download_tse(tse_url(dataset, year, uf), zip),
+      parquet
+    )
+    if (!downloaded) {
+      return(parquet)
+    }
   }
 
   part <- staging_path(parquet)
-  withr::defer(unlink(part))
-  csv_to_parquet(zip, part)
-  publish_file(part, parquet)
+  withr::defer(delete_file(part))
+  converted <- unless_published(csv_to_parquet(zip, part), parquet)
+  if (converted) {
+    publish_file(part, parquet)
+  }
+  remove_archive(zip)
   return(parquet)
+}
+
+#' Run a cache step unless another reader publishes the Parquet file first
+#'
+#' Another reader may convert the same archive and delete it while this one
+#' downloads or converts it. When `expr` fails and `parquet` now exists, the
+#' failure is moot.
+#'
+#' @return `TRUE` if `expr` ran, `FALSE` if it failed after another reader
+#'   published `parquet`. Other failures propagate.
+#' @noRd
+unless_published <- function(expr, parquet) {
+  ran <- tryCatch(
+    {
+      expr
+      TRUE
+    },
+    error = function(cnd) {
+      if (!file.exists(parquet)) {
+        rlang::cnd_signal(cnd)
+      }
+      FALSE
+    }
+  )
+  return(ran)
+}
+
+#' Delete a file by its literal path
+#'
+#' `unlink()` expands wildcards and `[ ]`, so a cache folder named
+#' `cache[TSE]` would also match `cacheT`. `file.remove()` takes the path as
+#' written.
+#'
+#' @return `TRUE` if the file is gone, invisibly.
+#' @noRd
+delete_file <- function(path) {
+  if (file.exists(path)) {
+    suppressWarnings(file.remove(path))
+  }
+  return(invisible(!file.exists(path)))
+}
+
+#' Delete a TSE archive whose Parquet copy is in place
+#'
+#' Warns instead of failing, since the Parquet file is still usable.
+#' @noRd
+remove_archive <- function(zip) {
+  if (!delete_file(zip)) {
+    cli::cli_warn(c(
+      "Could not delete {.file {basename(zip)}} from the cache.",
+      "i" = "Its Parquet copy is in place, so you can delete it yourself.",
+      "i" = "Cache folder: {.path {dirname(zip)}}"
+    ))
+  }
+  return(invisible(zip))
 }
 
 #' Download a file into the cache
@@ -74,7 +143,7 @@ tse_parquet <- function(dataset, year, uf = NULL) {
 download_tse <- function(url, dest) {
   dir.create(dirname(dest), showWarnings = FALSE, recursive = TRUE)
   part <- staging_path(dest)
-  withr::defer(unlink(part))
+  withr::defer(delete_file(part))
 
   cli::cli_inform(c("i" = "Downloading {.url {url}}"))
   withr::local_options(timeout = max(3600, getOption("timeout")))
