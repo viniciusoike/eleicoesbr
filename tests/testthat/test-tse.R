@@ -21,6 +21,13 @@ test_that("tse_parquet() converts a cached zip without downloading", {
   expect_match(path, "votacao_secao_2022_BR\\.parquet$")
 })
 
+test_that("tse_parquet() deletes the zip once the Parquet file exists", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  tse_parquet("votes", 2022, "BR")
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.parquet")
+})
+
 test_that("tse_parquet() reuses an existing parquet file", {
   local_cache()
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")

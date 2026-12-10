@@ -39,12 +39,13 @@ tse_url <- function(dataset, year, uf = NULL) {
 #' Local Parquet copy of a TSE archive
 #'
 #' Downloads the archive unless it is already cached, then converts its CSV
-#' to Parquet once. Later calls return the cached Parquet file. Column names
-#' are lowercased during conversion.
+#' to Parquet once and deletes the archive. Later calls return the cached
+#' Parquet file. Column names are lowercased during conversion.
 #'
 #' Both steps write to a unique staging file and rename it when done, so a
 #' failed, interrupted or concurrent run never leaves a truncated file under
-#' the final name.
+#' the final name. A failed conversion keeps the archive, so the next call
+#' converts it without downloading again.
 #'
 #' @return Path to the Parquet file.
 #' @noRd
@@ -63,6 +64,7 @@ tse_parquet <- function(dataset, year, uf = NULL) {
   withr::defer(unlink(part))
   csv_to_parquet(zip, part)
   publish_file(part, parquet)
+  unlink(zip)
   return(parquet)
 }
 
