@@ -28,7 +28,8 @@ fixture_votes <- c(
   '2022;1;"SP";71072;"SÃO PAULO";1;10;1;"Presidente";22;"BOLSONARO";100;1015',
   '2022;2;"SP";71072;"SÃO PAULO";1;10;1;"Presidente";13;"LULA";130;1015',
   '2022;2;"SP";71072;"SÃO PAULO";1;10;1;"Presidente";22;"BOLSONARO";105;1015',
-  '2022;2;"RJ";60011;"RIO DE JANEIRO";4;20;1;"Presidente";13;"LULA";90;1031'
+  '2022;2;"RJ";60011;"RIO DE JANEIRO";4;20;1;"Presidente";13;"LULA";90;1031',
+  '2022;2;"ZZ";29173;"KATMANDU";1;3001;1;"Presidente";13;"LULA";7;1601'
 )
 
 fixture_places <- c(

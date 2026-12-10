@@ -37,3 +37,23 @@ test_that("read_polling_places() rejects years TSE does not publish", {
   )
   expect_error(read_polling_places(2008), "2010")
 })
+
+test_that("read_polling_places() adds the IBGE code and an integer TSE code", {
+  local_cache()
+  write_fixture_zip(fixture_places, "polling_places", 2022)
+  places <- read_polling_places(2022)
+  expect_type(places$cd_municipio, "integer")
+  expect_equal(
+    match("code_muni", names(places)),
+    match("cd_municipio", names(places)) + 1
+  )
+  acre <- places[places$cd_municipio == 1120, ]
+  expect_equal(acre$code_muni, 1200013L)
+})
+
+test_that("read_polling_places() filters by IBGE code", {
+  local_cache()
+  write_fixture_zip(fixture_places, "polling_places", 2022)
+  places <- read_polling_places(2022, code_muni = 1200013)
+  expect_equal(places$nm_municipio, "ACRELÂNDIA")
+})
