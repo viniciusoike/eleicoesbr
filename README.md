@@ -11,12 +11,17 @@
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
-eleicoesbr downloads two datasets from the Brazilian Superior Electoral
+eleicoesbr downloads election data from the Brazilian Superior Electoral
 Court (Tribunal Superior Eleitoral,
-[TSE](https://dadosabertos.tse.jus.br/)): election results by electoral
-section, and the polling place of each section. The package caches the
-files locally as Parquet and queries them with DuckDB. Votes by section
-are available from 2008 on, and polling places from 2010 on.
+[TSE](https://dadosabertos.tse.jus.br/)) and caches it locally as
+Parquet, queried with DuckDB. The package reads four datasets.
+
+| Function | Data | Since |
+|----|----|----|
+| `read_votes()` | Votes by electoral section | 2008 |
+| `read_votes_zone()` | Votes by municipality and zone | 1994 |
+| `read_candidates()` | Candidates, parties and outcomes | 1994 |
+| `read_polling_places()` | Polling place of each section, with coordinates | 2010 |
 
 ## Installation
 
@@ -90,13 +95,50 @@ votes |>
 #> 5 AMELIA KERR NOGUEIRA PROFA - EE             -23.7 -46.8  5680
 ```
 
+## Votes by zone and candidates
+
+`read_votes_zone()` returns one row per round, municipality, zone,
+office and candidate for every office, president included. It is much
+smaller than the results by section, and enough for most analyses at the
+municipal level.
+
+``` r
+# 2024 mayoral race in São Paulo city, first round
+read_votes_zone(2024, round = 1, code_muni = 3550308) |>
+  filter(ds_cargo == "Prefeito") |>
+  count(nm_urna_candidato, wt = qt_votos_nominais, sort = TRUE) |>
+  head(3)
+#> # A tibble: 3 × 2
+#>   nm_urna_candidato       n
+#>   <chr>               <dbl>
+#> 1 RICARDO NUNES     1801139
+#> 2 GUILHERME BOULOS  1776127
+#> 3 PABLO MARÇAL      1719274
+```
+
+`read_candidates()` returns one row per candidate and round, with party,
+coalition and outcome. Join candidates to the vote tables on
+`sq_candidato` and `nr_turno`.
+
+``` r
+read_candidates(2022, uf = "SP") |>
+  filter(ds_cargo == "GOVERNADOR", nr_turno == 2) |>
+  select(nm_urna_candidato, sg_partido, ds_sit_tot_turno)
+#> # A tibble: 2 × 3
+#>   nm_urna_candidato sg_partido   ds_sit_tot_turno
+#>   <chr>             <chr>        <chr>           
+#> 1 FERNANDO HADDAD   PT           NÃO ELEITO      
+#> 2 TARCÍSIO          REPUBLICANOS ELEITO
+```
+
 ## IBGE codes
 
 TSE numbers municipalities with its own codes, while census data and
-maps use IBGE codes. Both read functions add `code_muni`, the IBGE code,
-right after `cd_municipio`, the TSE code, and filter by either one. The
-`municipios` table matches the two. Its column names follow geobr, so
-results join directly to `geobr::read_municipality()`.
+maps use IBGE codes. The vote and polling-place functions add
+`code_muni`, the IBGE code, right after `cd_municipio`, the TSE code,
+and filter by either one. The `municipios` table matches the two. Its
+column names follow geobr, so results join directly to
+`geobr::read_municipality()`.
 
 ``` r
 read_votes(2022, uf = "BR", round = 2, code_muni = 3550308) |>

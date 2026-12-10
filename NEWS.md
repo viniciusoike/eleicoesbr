@@ -1,5 +1,7 @@
 # eleicoesbr (development version)
 
+* Added `read_candidates()` to read TSE candidate data, from 1994 on.
+* Added `read_votes_zone()` to read results by municipality and electoral zone, from 1994 on.
 * Added `municipios`, TSE's official table matching TSE and IBGE municipality codes, with geobr column names.
 * `read_votes()` and `read_polling_places()` now return `code_muni`, the IBGE municipality code, after `cd_municipio`, and filter by IBGE code with the new `code_muni` argument.
 * The cache keeps only the Parquet copy of each file and deletes the TSE archive once the conversion succeeds.
