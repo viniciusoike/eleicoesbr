@@ -11,7 +11,9 @@
 #' @inheritParams read_votes
 #'
 #' @return A tibble, or a lazy table when `lazy = TRUE`. Column names are the
-#'   TSE names in lowercase, plus numeric `lat` and `lon`.
+#'   TSE names in lowercase, plus `code_muni`, the IBGE code from
+#'   [municipios], and numeric `lat` and `lon`. `cd_municipio` holds the TSE
+#'   municipality code.
 #' @export
 #' @examples
 #' \dontrun{
@@ -21,25 +23,21 @@ read_polling_places <- function(
   year,
   round = NULL,
   code_muni_tse = NULL,
+  code_muni = NULL,
   lazy = FALSE
 ) {
   check_year(year, "polling_places")
   check_round(round)
-  check_code_muni(code_muni_tse)
+  check_code_muni_tse(code_muni_tse)
+  check_code_muni(code_muni, code_muni_tse)
 
   path <- tse_parquet("polling_places", year)
-  places <- parquet_tbl(path)
+  places <- add_code_muni(parquet_tbl(path))
 
   if (!is.null(round)) {
     places <- dplyr::filter(places, .data$nr_turno == !!round)
   }
-  if (!is.null(code_muni_tse)) {
-    codes <- as.integer(code_muni_tse)
-    places <- dplyr::filter(
-      places,
-      as.integer(.data$cd_municipio) %in% !!codes
-    )
-  }
+  places <- filter_muni(places, code_muni, code_muni_tse)
 
   places <- dplyr::mutate(
     places,

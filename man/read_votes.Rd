@@ -4,7 +4,14 @@
 \alias{read_votes}
 \title{Read votes by electoral section}
 \usage{
-read_votes(year, uf, round = NULL, code_muni_tse = NULL, lazy = FALSE)
+read_votes(
+  year,
+  uf,
+  round = NULL,
+  code_muni_tse = NULL,
+  code_muni = NULL,
+  lazy = FALSE
+)
 }
 \arguments{
 \item{year}{Election year, from 2008 on.}
@@ -18,13 +25,19 @@ exists only in general-election years (2010, 2014, ...).}
 keeps all. TSE codes differ from IBGE codes. São Paulo, for example, is
 \code{71072}.}
 
+\item{code_muni}{IBGE municipality codes to keep, with 7 digits, as in
+geobr. São Paulo is \code{3550308}. Use either \code{code_muni} or
+\code{code_muni_tse}.}
+
 \item{lazy}{If \code{TRUE}, return a lazy DuckDB table to filter further and
 \code{\link[dplyr:compute]{dplyr::collect()}} yourself. Useful for large files, which can hold tens
 of millions of rows.}
 }
 \value{
 A tibble, or a lazy table when \code{lazy = TRUE}. Column names are the
-TSE names in lowercase.
+TSE names in lowercase, so \code{cd_municipio} holds the TSE municipality
+code. \code{code_muni}, right after it, holds the IBGE code from
+\link{municipios}. It is \code{NA} for sections abroad.
 }
 \description{
 Downloads TSE results by electoral section (\code{votacao_secao}) on first use,
@@ -38,5 +51,8 @@ TSE publishes presidential votes in a separate national file, read with
 \dontrun{
 # 2022 presidential runoff in São Paulo city
 read_votes(2022, uf = "BR", round = 2, code_muni_tse = 71072)
+
+# The same, with the IBGE code
+read_votes(2022, uf = "BR", round = 2, code_muni = 3550308)
 }
 }

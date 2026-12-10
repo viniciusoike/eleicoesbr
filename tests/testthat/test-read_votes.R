@@ -4,7 +4,7 @@ test_that("read_votes() returns a tibble with lowercase columns", {
   votes <- read_votes(2022, uf = "BR")
   expect_s3_class(votes, "tbl_df")
   expect_true(all(c("nr_turno", "cd_municipio", "qt_votos") %in% names(votes)))
-  expect_equal(nrow(votes), 5)
+  expect_equal(nrow(votes), 6)
 })
 
 test_that("read_votes() reads Latin-1 text correctly", {
@@ -27,7 +27,7 @@ test_that("read_votes(lazy = TRUE) returns a lazy table", {
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")
   votes <- read_votes(2022, uf = "BR", lazy = TRUE)
   expect_s3_class(votes, "tbl_lazy")
-  expect_equal(nrow(dplyr::collect(votes)), 5)
+  expect_equal(nrow(dplyr::collect(votes)), 6)
 })
 
 test_that("read_votes() validates its arguments", {
@@ -47,5 +47,88 @@ test_that("read_votes() works with an apostrophe in the cache path", {
   withr::local_options(eleicoesbr.cache_dir = quirky)
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")
   votes <- read_votes(2022, uf = "BR")
-  expect_equal(nrow(votes), 5)
+  expect_equal(nrow(votes), 6)
+})
+
+test_that("read_votes() adds the IBGE code after the TSE code", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  votes <- read_votes(2022, uf = "BR")
+  expect_type(votes$cd_municipio, "integer")
+  expect_type(votes$code_muni, "integer")
+  expect_equal(
+    match("code_muni", names(votes)),
+    match("cd_municipio", names(votes)) + 1
+  )
+  sp <- votes[votes$cd_municipio == 71072, ]
+  expect_true(all(sp$code_muni == 3550308L))
+  rj <- votes[votes$cd_municipio == 60011, ]
+  expect_equal(rj$code_muni, 3304557L)
+})
+
+test_that("read_votes() leaves the IBGE code missing for sections abroad", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  votes <- read_votes(2022, uf = "BR")
+  abroad <- votes[votes$sg_uf == "ZZ", ]
+  expect_equal(nrow(abroad), 1)
+  expect_true(is.na(abroad$code_muni))
+})
+
+test_that("read_votes() filters by IBGE code like by TSE code", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  by_ibge <- read_votes(2022, uf = "BR", code_muni = 3550308)
+  by_tse <- read_votes(2022, uf = "BR", code_muni_tse = 71072)
+  expect_equal(nrow(by_ibge), 4)
+  expect_equal(sum(by_ibge$qt_votos), sum(by_tse$qt_votos))
+})
+
+test_that("read_votes(lazy = TRUE) keeps the IBGE code", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  votes <- read_votes(2022, uf = "BR", code_muni = 3304557, lazy = TRUE)
+  expect_s3_class(votes, "tbl_lazy")
+  votes <- dplyr::collect(votes)
+  expect_equal(votes$code_muni, 3304557L)
+})
+
+test_that("read_votes() joins to geobr-style data on code_muni", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  votes <- read_votes(2022, uf = "BR", round = 2)
+  # geobr stores code_muni as a double
+  shapes <- data.frame(code_muni = c(3550308, 3304557), region = c("SE", "SE"))
+  joined <- dplyr::inner_join(votes, shapes, by = "code_muni")
+  expect_equal(nrow(joined), 3)
+})
+
+test_that("read_votes() rejects code_muni together with code_muni_tse", {
+  expect_error(
+    read_votes(2022, uf = "BR", code_muni = 3550308, code_muni_tse = 71072),
+    "code_muni_tse"
+  )
+})
+
+test_that("read_votes() points TSE codes passed as code_muni to code_muni_tse", {
+  expect_error(read_votes(2022, uf = "BR", code_muni = 71072), "code_muni_tse")
+  expect_error(read_votes(2022, uf = "BR", code_muni = "3550308"), "code_muni")
+})
+
+test_that("read_votes() warns about unknown IBGE codes", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  expect_warning(
+    votes <- read_votes(2022, uf = "BR", code_muni = c(3550308, 3599999)),
+    "3599999"
+  )
+  expect_equal(nrow(votes), 4)
+})
+
+test_that("code_muni messages count the codes they list", {
+  expect_snapshot(
+    read_votes(2022, uf = "BR", code_muni = c(71072, 60011)),
+    error = TRUE
+  )
+  expect_snapshot(read_votes(2022, uf = "BR", code_muni = 71072), error = TRUE)
 })

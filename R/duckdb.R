@@ -6,11 +6,14 @@ the <- new.env(parent = emptyenv())
 #'
 #' Lazy tables returned by the read functions keep using this connection, so
 #' it stays open for the whole session. `shared_home = FALSE` keeps DuckDB
-#' out of `~/.duckdb`.
+#' out of `~/.duckdb`. The connection holds the TSE and IBGE codes from
+#' `municipios` as `eleicoesbr_municipios`, for `add_code_muni()` to join.
 #' @noRd
 duckdb_con <- function() {
   if (is.null(the$con) || !DBI::dbIsValid(the$con)) {
     the$con <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE))
+    codes <- eleicoesbr::municipios[c("code_muni_tse", "code_muni")]
+    duckdb::duckdb_register(the$con, "eleicoesbr_municipios", codes)
   }
   return(the$con)
 }

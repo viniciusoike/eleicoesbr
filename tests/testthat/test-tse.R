@@ -129,7 +129,7 @@ test_that("an overlapping failed download does not spoil a finished one", {
     }
   )
   votes <- read_votes(2022, uf = "BR")
-  expect_equal(nrow(votes), 5)
+  expect_equal(nrow(votes), 6)
   expect_false(any(grepl("\\.part$", list.files(dir))))
 })
 

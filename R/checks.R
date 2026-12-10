@@ -79,7 +79,7 @@ check_round <- function(round, call = rlang::caller_env()) {
   return(invisible(round))
 }
 
-check_code_muni <- function(code_muni_tse, call = rlang::caller_env()) {
+check_code_muni_tse <- function(code_muni_tse, call = rlang::caller_env()) {
   if (!is.null(code_muni_tse) && !is.numeric(code_muni_tse)) {
     cli::cli_abort(
       "{.arg code_muni_tse} must be numeric TSE municipality codes or {.code NULL}.",
@@ -87,4 +87,42 @@ check_code_muni <- function(code_muni_tse, call = rlang::caller_env()) {
     )
   }
   return(invisible(code_muni_tse))
+}
+
+#' IBGE codes have 7 digits and TSE codes at most 5, so a short code passed
+#' as `code_muni` is almost surely a TSE code.
+#' @noRd
+check_code_muni <- function(
+  code_muni,
+  code_muni_tse,
+  call = rlang::caller_env()
+) {
+  if (is.null(code_muni)) {
+    return(invisible(code_muni))
+  }
+  if (!is.null(code_muni_tse)) {
+    cli::cli_abort(
+      "Use {.arg code_muni} or {.arg code_muni_tse}, not both.",
+      call = call
+    )
+  }
+  if (!is.numeric(code_muni) || anyNA(code_muni)) {
+    cli::cli_abort(
+      "{.arg code_muni} must be numeric IBGE municipality codes or {.code NULL}.",
+      call = call
+    )
+  }
+  # As text, so cli counts the codes instead of reading them as a quantity
+  short <- as.character(code_muni[code_muni < 1e6])
+  if (length(short) > 0) {
+    cli::cli_abort(
+      c(
+        "{.arg code_muni} takes 7-digit IBGE codes.",
+        "x" = "{short} look{?s/} like {?a TSE code/TSE codes}.",
+        "i" = "Pass TSE codes to {.arg code_muni_tse} instead."
+      ),
+      call = call
+    )
+  }
+  return(invisible(code_muni))
 }
