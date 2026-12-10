@@ -132,3 +132,19 @@ test_that("code_muni messages count the codes they list", {
   )
   expect_snapshot(read_votes(2022, uf = "BR", code_muni = 71072), error = TRUE)
 })
+
+test_that("read_votes() rejects municipality codes that are not whole numbers", {
+  expect_error(read_votes(2022, uf = "BR", code_muni_tse = 71072.5), "whole")
+  expect_error(read_votes(2022, uf = "BR", code_muni_tse = NA_real_), "whole")
+  expect_error(read_votes(2022, uf = "BR", code_muni = 3550308.5), "whole")
+  expect_error(read_votes(2022, uf = "BR", code_muni = Inf), "whole")
+})
+
+test_that("read_votes() adds IBGE codes after the connection is replaced", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  read_votes(2022, uf = "BR")
+  DBI::dbDisconnect(the$con)
+  votes <- read_votes(2022, uf = "BR", code_muni_tse = 60011)
+  expect_equal(votes$code_muni, 3304557L)
+})

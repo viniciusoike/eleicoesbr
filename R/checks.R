@@ -80,13 +80,20 @@ check_round <- function(round, call = rlang::caller_env()) {
 }
 
 check_code_muni_tse <- function(code_muni_tse, call = rlang::caller_env()) {
-  if (!is.null(code_muni_tse) && !is.numeric(code_muni_tse)) {
+  if (!is.null(code_muni_tse) && !is_whole(code_muni_tse)) {
     cli::cli_abort(
-      "{.arg code_muni_tse} must be numeric TSE municipality codes or {.code NULL}.",
+      "{.arg code_muni_tse} must be TSE municipality codes, as whole numbers, or {.code NULL}.",
       call = call
     )
   }
   return(invisible(code_muni_tse))
+}
+
+#' Are all values finite whole numbers?
+#' @noRd
+is_whole <- function(x) {
+  ok <- is.numeric(x) && all(is.finite(x)) && all(x == trunc(x))
+  return(ok)
 }
 
 #' IBGE codes have 7 digits and TSE codes at most 5, so a short code passed
@@ -106,9 +113,9 @@ check_code_muni <- function(
       call = call
     )
   }
-  if (!is.numeric(code_muni) || anyNA(code_muni)) {
+  if (!is_whole(code_muni)) {
     cli::cli_abort(
-      "{.arg code_muni} must be numeric IBGE municipality codes or {.code NULL}.",
+      "{.arg code_muni} must be IBGE municipality codes, as whole numbers, or {.code NULL}.",
       call = call
     )
   }

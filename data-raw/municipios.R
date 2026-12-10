@@ -26,6 +26,19 @@ raw <- utils::read.csv2(
   colClasses = "character"
 )
 
+required <- c(
+  "CD_MUNICIPIO_IBGE",
+  "NM_MUNICIPIO_IBGE",
+  "CD_UF_IBGE",
+  "SG_UF",
+  "CD_MUNICIPIO_TSE",
+  "NM_MUNICIPIO_TSE"
+)
+missing <- setdiff(required, names(raw))
+if (length(missing) > 0) {
+  cli::cli_abort("The TSE file lacks column{?s} {.field {missing}}.")
+}
+
 # Clean -----------------------------------------------------------------------
 
 municipios <- tibble::tibble(
@@ -51,6 +64,18 @@ checks <- c(
   ),
   "All 27 states are present" = length(unique(municipios$abbrev_state)) == 27
 )
+
+# TSE only creates municipalities, so a code in the current release that
+# vanished from the new file means a truncated or broken download.
+current <- here::here("data", "municipios.rda")
+if (file.exists(current)) {
+  previous <- new.env()
+  load(current, envir = previous)
+  checks["No TSE code dropped since the last build"] <- all(
+    previous$municipios$code_muni_tse %in% municipios$code_muni_tse
+  )
+}
+
 if (!all(checks)) {
   cli::cli_abort(c(
     "The TSE crosswalk failed some checks.",
