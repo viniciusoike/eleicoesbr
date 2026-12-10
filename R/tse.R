@@ -4,7 +4,9 @@ tse_base_url <- "https://cdn.tse.jus.br/estatistica/sead/odsele"
 
 # Folder on the TSE CDN, file prefix and first published year for each
 # dataset. `by_uf` datasets ship one archive per state (plus "BR" for
-# president); the others ship one national archive.
+# president); the others ship one national archive. Archives hold a CSV named
+# after them, except national archives with a `member`: those hold one CSV
+# per state and their union, `<archive>_BRASIL.csv`.
 tse_datasets <- list(
   votes = list(
     folder = "votacao_secao",
@@ -17,6 +19,20 @@ tse_datasets <- list(
     prefix = "eleitorado_local_votacao",
     by_uf = FALSE,
     first_year = 2010
+  ),
+  candidates = list(
+    folder = "consulta_cand",
+    prefix = "consulta_cand",
+    by_uf = FALSE,
+    member = "BRASIL",
+    first_year = 1994
+  ),
+  votes_zone = list(
+    folder = "votacao_candidato_munzona",
+    prefix = "votacao_candidato_munzona",
+    by_uf = FALSE,
+    member = "BRASIL",
+    first_year = 1994
   )
 )
 
@@ -26,6 +42,14 @@ tse_file_name <- function(dataset, year, uf = NULL) {
   spec <- tse_datasets[[dataset]]
   parts <- c(spec$prefix, year, if (spec$by_uf) uf)
   return(paste(parts, collapse = "_"))
+}
+
+#' Name of the CSV to read inside a TSE archive
+#' @noRd
+tse_csv_name <- function(dataset, year, uf = NULL) {
+  spec <- tse_datasets[[dataset]]
+  parts <- c(tse_file_name(dataset, year, uf), spec$member)
+  return(paste0(paste(parts, collapse = "_"), ".csv"))
 }
 
 #' Download URL of a TSE archive
@@ -72,7 +96,8 @@ tse_parquet <- function(dataset, year, uf = NULL) {
 
   part <- staging_path(parquet)
   withr::defer(delete_file(part))
-  converted <- unless_published(csv_to_parquet(zip, part), parquet)
+  csv <- tse_csv_name(dataset, year, uf)
+  converted <- unless_published(csv_to_parquet(zip, part, csv), parquet)
   if (converted) {
     publish_file(part, parquet)
   }
@@ -237,15 +262,27 @@ download_file <- function(url, destfile) {
   )
 }
 
-#' Convert the CSV inside a TSE zip to Parquet
+#' Convert a CSV inside a TSE zip to Parquet
 #'
 #' TSE CSVs are Latin-1 and semicolon-separated. The CSV is extracted to a
 #' temporary folder and deleted afterwards, since the larger ones take
 #' several GB.
+#'
+#' @param csv Name of the CSV inside the archive, from `tse_csv_name()`.
 #' @noRd
-csv_to_parquet <- function(zip, parquet) {
+csv_to_parquet <- function(zip, parquet, csv) {
   files <- utils::unzip(zip, list = TRUE)$Name
-  csv <- files[grepl("\\.csv$", files)][1]
+  if (!csv %in% files) {
+    cli::cli_abort(
+      c(
+        "{.file {basename(zip)}} does not hold {.file {csv}}.",
+        "i" = "TSE may have changed how it packs this file.",
+        "i" = "Archive contents: {.file {files}}"
+      ),
+      class = "eleicoesbr_error_archive",
+      call = NULL
+    )
+  }
 
   tmp <- withr::local_tempdir()
   utils::unzip(zip, files = csv, exdir = tmp)

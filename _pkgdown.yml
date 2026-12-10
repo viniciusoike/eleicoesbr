@@ -19,6 +19,8 @@ reference:
   - title: Read data
     contents:
       - read_votes
+      - read_votes_zone
+      - read_candidates
       - read_polling_places
   - title: Municipality codes
     contents:

@@ -75,7 +75,7 @@ test_that("a reader whose download fails gets a Parquet another reader published
   local_cache()
   zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
   staged <- withr::local_tempfile(fileext = ".parquet")
-  csv_to_parquet(zip, staged)
+  csv_to_parquet(zip, staged, "votacao_secao_2022_BR.csv")
   file.remove(zip)
   parquet <- cache_path("votes", 2022, "BR", ext = "parquet")
   local_mocked_bindings(
@@ -133,7 +133,7 @@ test_that("a failed conversion leaves no Parquet file in the cache", {
   dir <- local_cache()
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")
   local_mocked_bindings(
-    csv_to_parquet = function(zip, parquet) {
+    csv_to_parquet = function(zip, parquet, csv) {
       writeLines("half a parquet", parquet)
       stop("disk full")
     }
@@ -213,7 +213,7 @@ test_that("a failed move into the cache raises a cache error", {
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")
   parquet <- cache_path("votes", 2022, "BR", ext = "parquet")
   local_mocked_bindings(
-    csv_to_parquet = function(zip, parquet_part) {
+    csv_to_parquet = function(zip, parquet_part, csv) {
       writeLines("parquet bytes", parquet_part)
       # Something else takes the final name in the meantime.
       dir.create(parquet)

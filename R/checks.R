@@ -50,10 +50,21 @@ check_year <- function(year, dataset, call = rlang::caller_env()) {
   return(invisible(year))
 }
 
-check_uf <- function(uf, year, call = rlang::caller_env()) {
-  if (!is.character(uf) || length(uf) != 1 || !uf %in% c(ufs, "BR")) {
+check_uf <- function(
+  uf,
+  year,
+  allow_br = TRUE,
+  call = rlang::caller_env()
+) {
+  valid <- if (allow_br) c(ufs, "BR") else ufs
+  if (!is.character(uf) || length(uf) != 1 || !uf %in% valid) {
+    hint <- if (allow_br) ", or {.val BR} for president"
     cli::cli_abort(
-      "{.arg uf} must be a state abbreviation such as {.val SP}, or {.val BR} for president.",
+      paste0(
+        "{.arg uf} must be a state abbreviation such as {.val SP}",
+        hint,
+        "."
+      ),
       call = call
     )
   }
