@@ -28,6 +28,56 @@ test_that("tse_parquet() deletes the zip once the Parquet file exists", {
   expect_equal(list.files(dir), "votacao_secao_2022_BR.parquet")
 })
 
+test_that("deleting the archive takes the cache path literally", {
+  dir <- local_cache()
+  quirky <- file.path(dir, "cache[TSE]")
+  sibling <- file.path(dir, "cacheT")
+  dir.create(quirky)
+  dir.create(sibling)
+  # A glob would read "cache[TSE]" as "cacheT", "cacheS" or "cacheE".
+  bystander <- file.path(sibling, "votacao_secao_2022_BR.zip")
+  file.create(bystander)
+  withr::local_options(eleicoesbr.cache_dir = quirky)
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  read_votes(2022, uf = "BR")
+  expect_true(file.exists(bystander))
+  expect_equal(list.files(quirky), "votacao_secao_2022_BR.parquet")
+})
+
+test_that("tse_parquet() deletes an archive left next to its Parquet file", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  tse_parquet("votes", 2022, "BR")
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  tse_parquet("votes", 2022, "BR")
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.parquet")
+})
+
+test_that("a reader whose archive another reader converted gets that Parquet", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  convert <- csv_to_parquet
+  local_mocked_bindings(
+    csv_to_parquet = function(zip, parquet, ...) {
+      # Another reader converts the archive, publishes it and deletes the zip
+      # before this one gets to open it.
+      convert(zip, cache_path("votes", 2022, "BR", ext = "parquet"), ...)
+      file.remove(zip)
+      stop("cannot open zip file")
+    }
+  )
+  votes <- read_votes(2022, uf = "BR")
+  expect_equal(nrow(votes), 6)
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.parquet")
+})
+
+test_that("an archive that cannot be deleted raises a warning", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  local_mocked_bindings(delete_file = function(path) invisible(FALSE))
+  expect_warning(tse_parquet("votes", 2022, "BR"), "votacao_secao_2022_BR.zip")
+})
+
 test_that("tse_parquet() reuses an existing parquet file", {
   local_cache()
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")
