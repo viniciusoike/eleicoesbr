@@ -2,9 +2,14 @@
 #'
 #' Downloads the TSE results by municipality and zone
 #' (`votacao_candidato_munzona`) on first use, caches them as Parquet, and
-#' returns one row per round, zone, office and candidate. The file covers
-#' every office, president included, and is much smaller than the results
-#' by section in [read_votes()].
+#' returns one row per round, municipality, zone, office and candidate. Zones
+#' can span several municipalities. The file covers every office, president
+#' included, and is much smaller than the results by section in
+#' [read_votes()].
+#'
+#' TSE marks missing values with `-1` (blank) or `-3` (not recorded that
+#' year) in numeric columns, such as `nr_zona` in early years, and with
+#' `#NULO` or `#NE` in text columns.
 #'
 #' @param year Election year, from 1994 on.
 #' @param uf State abbreviation. `NULL`, the default, keeps all states, and
@@ -37,6 +42,7 @@ read_votes_zone <- function(
   check_round(round)
   check_code_muni_tse(code_muni_tse)
   check_code_muni(code_muni, code_muni_tse)
+  check_lazy(lazy)
 
   path <- tse_parquet("votes_zone", year)
   votes <- add_code_muni(parquet_tbl(path))

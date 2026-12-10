@@ -5,12 +5,13 @@
 #' party, coalition, candidacy status and outcome. Candidates in a runoff
 #' appear once per round.
 #'
-#' `sq_candidato` identifies a candidate within an election and joins to the
-#' vote tables, such as [read_votes_zone()].
+#' `sq_candidato` identifies a candidate within an election. Join to the vote
+#' tables, such as [read_votes_zone()], on `sq_candidato` and `nr_turno`, so
+#' runoff votes meet the runoff outcome.
 #'
 #' @param year Election year, from 1994 on.
-#' @param uf State abbreviation, or `"BR"` for president. `NULL`, the
-#'   default, keeps all.
+#' @param uf State abbreviation, or `"BR"` for president and vice-president.
+#'   `NULL`, the default, keeps all.
 #' @inheritParams read_votes
 #'
 #' @return A tibble, or a lazy table when `lazy = TRUE`. Column names are the
@@ -27,6 +28,7 @@ read_candidates <- function(year, uf = NULL, lazy = FALSE) {
   if (!is.null(uf)) {
     check_uf(uf, year)
   }
+  check_lazy(lazy)
 
   path <- tse_parquet("candidates", year)
   candidates <- parquet_tbl(path)

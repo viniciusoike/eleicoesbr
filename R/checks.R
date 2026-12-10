@@ -38,7 +38,7 @@ check_year <- function(year, dataset, call = rlang::caller_env()) {
   first_year <- tse_datasets[[dataset]]$first_year
   ok <- is.numeric(year) &&
     length(year) == 1 &&
-    !is.na(year) &&
+    is.finite(year) &&
     year %% 2 == 0 &&
     year >= first_year
   if (!ok) {
@@ -81,7 +81,8 @@ check_uf <- function(
 }
 
 check_round <- function(round, call = rlang::caller_env()) {
-  if (!is.null(round) && !(length(round) == 1 && round %in% c(1, 2))) {
+  ok <- is.numeric(round) && length(round) == 1 && round %in% c(1, 2)
+  if (!is.null(round) && !ok) {
     cli::cli_abort(
       "{.arg round} must be {.val {1}}, {.val {2}} or {.code NULL}.",
       call = call
@@ -143,4 +144,14 @@ check_code_muni <- function(
     )
   }
   return(invisible(code_muni))
+}
+
+check_lazy <- function(lazy, call = rlang::caller_env()) {
+  if (!rlang::is_bool(lazy)) {
+    cli::cli_abort(
+      "{.arg lazy} must be {.code TRUE} or {.code FALSE}.",
+      call = call
+    )
+  }
+  return(invisible(lazy))
 }

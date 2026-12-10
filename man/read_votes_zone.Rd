@@ -42,9 +42,15 @@ code. \code{code_muni}, right after it, holds the IBGE code from
 \description{
 Downloads the TSE results by municipality and zone
 (\code{votacao_candidato_munzona}) on first use, caches them as Parquet, and
-returns one row per round, zone, office and candidate. The file covers
-every office, president included, and is much smaller than the results
-by section in \code{\link[=read_votes]{read_votes()}}.
+returns one row per round, municipality, zone, office and candidate. Zones
+can span several municipalities. The file covers every office, president
+included, and is much smaller than the results by section in
+\code{\link[=read_votes]{read_votes()}}.
+}
+\details{
+TSE marks missing values with \code{-1} (blank) or \code{-3} (not recorded that
+year) in numeric columns, such as \code{nr_zona} in early years, and with
+\verb{#NULO} or \verb{#NE} in text columns.
 }
 \examples{
 \dontrun{

@@ -46,6 +46,7 @@ read_votes <- function(
   check_round(round)
   check_code_muni_tse(code_muni_tse)
   check_code_muni(code_muni, code_muni_tse)
+  check_lazy(lazy)
 
   path <- tse_parquet("votes", year, uf)
   votes <- add_code_muni(parquet_tbl(path))

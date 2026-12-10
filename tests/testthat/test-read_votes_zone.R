@@ -10,6 +10,8 @@ test_that("read_votes_zone() reads the national file with IBGE codes", {
     match("cd_municipio", names(votes)) + 1
   )
   expect_true(is.na(votes$code_muni[votes$sg_uf == "ZZ"]))
+  expect_true(all(votes$code_muni[votes$sg_uf == "SP"] == 3550308L))
+  expect_equal(votes$code_muni[votes$sg_uf == "RJ"], 3304557L)
 })
 
 test_that("read_votes_zone() filters by state, round and municipality", {

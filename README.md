@@ -97,10 +97,10 @@ votes |>
 
 ## Votes by zone and candidates
 
-`read_votes_zone()` returns one row per round, zone, office and
-candidate for every office, president included. It is much smaller than
-the results by section, and enough for most analyses at the municipal
-level.
+`read_votes_zone()` returns one row per round, municipality, zone,
+office and candidate for every office, president included. It is much
+smaller than the results by section, and enough for most analyses at the
+municipal level.
 
 ``` r
 # 2024 mayoral race in São Paulo city, first round
@@ -117,8 +117,8 @@ read_votes_zone(2024, round = 1, code_muni = 3550308) |>
 ```
 
 `read_candidates()` returns one row per candidate and round, with party,
-coalition and outcome. `sq_candidato` joins candidates to the vote
-tables.
+coalition and outcome. Join candidates to the vote tables on
+`sq_candidato` and `nr_turno`.
 
 ``` r
 read_candidates(2022, uf = "SP") |>

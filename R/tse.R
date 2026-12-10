@@ -2,37 +2,37 @@
 
 tse_base_url <- "https://cdn.tse.jus.br/estatistica/sead/odsele"
 
-# Folder on the TSE CDN, file prefix and first published year for each
-# dataset. `by_uf` datasets ship one archive per state (plus "BR" for
-# president); the others ship one national archive. Archives hold a CSV named
-# after them, except national archives with a `member`: those hold one CSV
-# per state and their union, `<archive>_BRASIL.csv`.
+# Folder on the TSE CDN, file prefix, first published year and the columns
+# each reader needs, for each dataset. `by_uf` datasets ship one archive per
+# state (plus "BR" for president); the others ship one national archive.
 tse_datasets <- list(
   votes = list(
     folder = "votacao_secao",
     prefix = "votacao_secao",
     by_uf = TRUE,
-    first_year = 2008
+    first_year = 2008,
+    columns = c("nr_turno", "cd_municipio")
   ),
   polling_places = list(
     folder = "eleitorado_locais_votacao",
     prefix = "eleitorado_local_votacao",
     by_uf = FALSE,
-    first_year = 2010
+    first_year = 2010,
+    columns = c("nr_turno", "cd_municipio", "nr_latitude", "nr_longitude")
   ),
   candidates = list(
     folder = "consulta_cand",
     prefix = "consulta_cand",
     by_uf = FALSE,
-    member = "BRASIL",
-    first_year = 1994
+    first_year = 1994,
+    columns = c("sg_uf", "nr_turno", "sq_candidato")
   ),
   votes_zone = list(
     folder = "votacao_candidato_munzona",
     prefix = "votacao_candidato_munzona",
     by_uf = FALSE,
-    member = "BRASIL",
-    first_year = 1994
+    first_year = 1994,
+    columns = c("sg_uf", "nr_turno", "cd_municipio", "sq_candidato")
   )
 )
 
@@ -44,12 +44,15 @@ tse_file_name <- function(dataset, year, uf = NULL) {
   return(paste(parts, collapse = "_"))
 }
 
-#' Name of the CSV to read inside a TSE archive
+#' Names the CSV to read inside a TSE archive may have, in order of preference
+#'
+#' Archives hold a CSV named after them, or, for national archives, one CSV
+#' per state plus their union, `<archive>_BRASIL.csv`. TSE moved some
+#' datasets to the national layout over time, such as polling places in 2026.
 #' @noRd
-tse_csv_name <- function(dataset, year, uf = NULL) {
-  spec <- tse_datasets[[dataset]]
-  parts <- c(tse_file_name(dataset, year, uf), spec$member)
-  return(paste0(paste(parts, collapse = "_"), ".csv"))
+tse_csv_names <- function(dataset, year, uf = NULL) {
+  name <- tse_file_name(dataset, year, uf)
+  return(paste0(name, c("_BRASIL", ""), ".csv"))
 }
 
 #' Download URL of a TSE archive
@@ -96,9 +99,10 @@ tse_parquet <- function(dataset, year, uf = NULL) {
 
   part <- staging_path(parquet)
   withr::defer(delete_file(part))
-  csv <- tse_csv_name(dataset, year, uf)
+  csv <- tse_csv_names(dataset, year, uf)
   converted <- unless_published(csv_to_parquet(zip, part, csv), parquet)
   if (converted) {
+    check_columns(part, tse_datasets[[dataset]]$columns, zip)
     publish_file(part, parquet)
   }
   remove_archive(zip)
@@ -268,14 +272,16 @@ download_file <- function(url, destfile) {
 #' temporary folder and deleted afterwards, since the larger ones take
 #' several GB.
 #'
-#' @param csv Name of the CSV inside the archive, from `tse_csv_name()`.
+#' @param csv Names the CSV may have, from `tse_csv_names()`. The first one
+#'   in the archive is read.
 #' @noRd
 csv_to_parquet <- function(zip, parquet, csv) {
   files <- utils::unzip(zip, list = TRUE)$Name
-  if (!csv %in% files) {
+  found <- intersect(csv, files)
+  if (length(found) == 0) {
     cli::cli_abort(
       c(
-        "{.file {basename(zip)}} does not hold {.file {csv}}.",
+        "{.file {basename(zip)}} holds none of {.file {csv}}.",
         "i" = "TSE may have changed how it packs this file.",
         "i" = "Archive contents: {.file {files}}"
       ),
@@ -283,6 +289,7 @@ csv_to_parquet <- function(zip, parquet, csv) {
       call = NULL
     )
   }
+  csv <- found[[1]]
 
   tmp <- withr::local_tempdir()
   utils::unzip(zip, files = csv, exdir = tmp)
@@ -296,5 +303,29 @@ csv_to_parquet <- function(zip, parquet, csv) {
     DBI::dbQuoteString(con, parquet)
   )
   DBI::dbExecute(con, sql)
+  return(invisible(parquet))
+}
+
+#' Stop if a converted file lacks the columns its reader needs
+#'
+#' Catches TSE layout changes before the file is cached.
+#' @noRd
+check_columns <- function(parquet, columns, zip) {
+  con <- duckdb_con()
+  sql <- sprintf(
+    "SELECT * FROM read_parquet(%s) LIMIT 0",
+    DBI::dbQuoteString(con, parquet)
+  )
+  missing <- setdiff(columns, names(DBI::dbGetQuery(con, sql)))
+  if (length(missing) > 0) {
+    cli::cli_abort(
+      c(
+        "The CSV in {.file {basename(zip)}} lacks column{?s} {.field {missing}}.",
+        "i" = "TSE may have changed the layout of this file."
+      ),
+      class = "eleicoesbr_error_archive",
+      call = NULL
+    )
+  }
   return(invisible(parquet))
 }

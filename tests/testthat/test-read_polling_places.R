@@ -57,3 +57,15 @@ test_that("read_polling_places() filters by IBGE code", {
   places <- read_polling_places(2022, code_muni = 1200013)
   expect_equal(places$nm_municipio, "ACRELÂNDIA")
 })
+
+test_that("read_polling_places() reads 2026-style national archives", {
+  local_cache()
+  # Since 2026 TSE ships one CSV per state plus their union.
+  csvs <- list(
+    eleitorado_local_votacao_2026_AC.csv = fixture_places[c(1, 5)],
+    eleitorado_local_votacao_2026_BRASIL.csv = fixture_places
+  )
+  write_fixture_archive(csvs, "polling_places", 2026)
+  places <- read_polling_places(2026)
+  expect_equal(nrow(places), 4)
+})

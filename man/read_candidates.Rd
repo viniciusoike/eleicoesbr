@@ -9,8 +9,8 @@ read_candidates(year, uf = NULL, lazy = FALSE)
 \arguments{
 \item{year}{Election year, from 1994 on.}
 
-\item{uf}{State abbreviation, or \code{"BR"} for president. \code{NULL}, the
-default, keeps all.}
+\item{uf}{State abbreviation, or \code{"BR"} for president and vice-president.
+\code{NULL}, the default, keeps all.}
 
 \item{lazy}{If \code{TRUE}, return a lazy DuckDB table to filter further and
 \code{\link[dplyr:compute]{dplyr::collect()}} yourself. Useful for large files, which can hold tens
@@ -27,8 +27,9 @@ party, coalition, candidacy status and outcome. Candidates in a runoff
 appear once per round.
 }
 \details{
-\code{sq_candidato} identifies a candidate within an election and joins to the
-vote tables, such as \code{\link[=read_votes_zone]{read_votes_zone()}}.
+\code{sq_candidato} identifies a candidate within an election. Join to the vote
+tables, such as \code{\link[=read_votes_zone]{read_votes_zone()}}, on \code{sq_candidato} and \code{nr_turno}, so
+runoff votes meet the runoff outcome.
 }
 \examples{
 \dontrun{
