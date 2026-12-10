@@ -46,9 +46,9 @@ tse_url <- function(dataset, year, uf = NULL) {
 #' Both steps write to a unique staging file and rename it when done, so a
 #' failed, interrupted or concurrent run never leaves a truncated file under
 #' the final name. A failed conversion keeps the archive, so the next call
-#' converts it without downloading again. When another reader converts the
-#' same archive first and deletes it, this one returns that reader's Parquet
-#' file.
+#' converts it without downloading again. When another reader publishes the
+#' Parquet file while this one downloads or converts, a failure in either
+#' step returns that reader's file instead.
 #'
 #' @return Path to the Parquet file.
 #' @noRd
@@ -61,14 +61,38 @@ tse_parquet <- function(dataset, year, uf = NULL) {
   }
 
   if (!file.exists(zip)) {
-    download_tse(tse_url(dataset, year, uf), zip)
+    downloaded <- unless_published(
+      download_tse(tse_url(dataset, year, uf), zip),
+      parquet
+    )
+    if (!downloaded) {
+      return(parquet)
+    }
   }
 
   part <- staging_path(parquet)
   withr::defer(delete_file(part))
-  converted <- tryCatch(
+  converted <- unless_published(csv_to_parquet(zip, part), parquet)
+  if (converted) {
+    publish_file(part, parquet)
+  }
+  remove_archive(zip)
+  return(parquet)
+}
+
+#' Run a cache step unless another reader publishes the Parquet file first
+#'
+#' Another reader may convert the same archive and delete it while this one
+#' downloads or converts it. When `expr` fails and `parquet` now exists, the
+#' failure is moot.
+#'
+#' @return `TRUE` if `expr` ran, `FALSE` if it failed after another reader
+#'   published `parquet`. Other failures propagate.
+#' @noRd
+unless_published <- function(expr, parquet) {
+  ran <- tryCatch(
     {
-      csv_to_parquet(zip, part)
+      expr
       TRUE
     },
     error = function(cnd) {
@@ -78,11 +102,7 @@ tse_parquet <- function(dataset, year, uf = NULL) {
       FALSE
     }
   )
-  if (converted) {
-    publish_file(part, parquet)
-  }
-  remove_archive(zip)
-  return(parquet)
+  return(ran)
 }
 
 #' Delete a file by its literal path

@@ -71,6 +71,24 @@ test_that("a reader whose archive another reader converted gets that Parquet", {
   expect_equal(list.files(dir), "votacao_secao_2022_BR.parquet")
 })
 
+test_that("a reader whose download fails gets a Parquet another reader published", {
+  local_cache()
+  zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  staged <- withr::local_tempfile(fileext = ".parquet")
+  csv_to_parquet(zip, staged)
+  file.remove(zip)
+  parquet <- cache_path("votes", 2022, "BR", ext = "parquet")
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) {
+      # Another reader publishes the Parquet file while this one is offline.
+      file.copy(staged, parquet)
+      stop("could not resolve host")
+    }
+  )
+  votes <- read_votes(2022, uf = "BR")
+  expect_equal(nrow(votes), 6)
+})
+
 test_that("an archive that cannot be deleted raises a warning", {
   local_cache()
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")
