@@ -67,6 +67,10 @@ cache_files <- function(dir) {
 #' `options(eleicoesbr.cache_dir = "<folder>")` to use another folder, such
 #' as an external drive.
 #'
+#' The cache keeps only Parquet copies. Read functions delete each TSE archive
+#' (`.zip`) from the folder once its Parquet copy exists, including archives
+#' you put there yourself, so keep your own copies elsewhere.
+#'
 #' @return The cache folder, invisibly.
 #' @export
 eleicoesbr_cache_clear <- function() {

@@ -18,15 +18,35 @@ duckdb_con <- function() {
   return(the$con)
 }
 
+#' Quote a path so DuckDB reads that file and no other
+#'
+#' DuckDB expands `*`, `?` and `[ ]` in the paths it reads, so a cache folder
+#' named `cache[TSE]` would read from `cacheT`. Inside brackets each of these
+#' characters stands for itself. Paths DuckDB writes to need no escaping.
+#' @noRd
+literal_path <- function(con, path) {
+  escaped <- gsub("([[*?])", "[\\1]", path)
+  return(DBI::dbQuoteString(con, escaped))
+}
+
+#' Query that reads a whole Parquet file
+#'
+#' `hive_partitioning = false` stops DuckDB from adding a column when a
+#' folder in the path is named like `ano=2022`.
+#' @noRd
+parquet_sql <- function(con, path) {
+  sql <- sprintf(
+    "SELECT * FROM read_parquet(%s, hive_partitioning = false)",
+    literal_path(con, path)
+  )
+  return(sql)
+}
+
 #' Lazy table over a Parquet file
 #' @noRd
 parquet_tbl <- function(path) {
   con <- duckdb_con()
-  sql <- sprintf(
-    "SELECT * FROM read_parquet(%s)",
-    DBI::dbQuoteString(con, path)
-  )
-  return(dplyr::tbl(con, dbplyr::sql(sql)))
+  return(dplyr::tbl(con, dbplyr::sql(parquet_sql(con, path))))
 }
 
 #' Collect a lazy table unless the caller asked for it lazy

@@ -9,7 +9,8 @@
 * Added `municipios`, TSE's official table matching TSE and IBGE municipality codes, with geobr column names.
 * `read_votes()` and `read_polling_places()` now return `code_muni`, the IBGE municipality code, after `cd_municipio`, and filter by IBGE code with the new `code_muni` argument.
 * `code_muni_tse` now rejects empty vectors and numbers too large to be a code.
-* The cache keeps only the Parquet copy of each file and deletes the TSE archive once the conversion succeeds.
+* The cache keeps only the Parquet copy of each file and deletes the TSE archive once the conversion succeeds. This includes archives you put in the cache folder yourself, so keep your own copies elsewhere.
+* A cache folder whose name has wildcards, such as `cache[TSE]`, no longer reads files from another folder that matches them.
 
 # eleicoesbr 0.1.0
 
