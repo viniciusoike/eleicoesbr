@@ -9,10 +9,11 @@
 #'
 #' `qt_votos_nominais` counts every vote cast for a candidate, including votes
 #' that TSE annulled or that are still under appeal (*sub judice*).
-#' `qt_votos_nominais_validos` counts only the valid ones, and
+#' `qt_votos_nominais_validos` counts only the votes valid for the candidate.
 #' `nm_tipo_destinacao_votos` says how TSE counted the votes in each row, such
-#' as `"Válido"`, `"Anulado"` or `"Anulado sub judice"`. TSE leaves the last
-#' two columns out of some years, such as 2002 to 2014.
+#' as `"Válido"`, `"Anulado"`, `"Anulado sub judice"` or `"Válido (legenda)"`,
+#' for votes that went to the party. TSE leaves the last two columns out of
+#' some years, such as 2002 to 2014.
 #'
 #' Totals by zone can differ from totals by section in [read_votes()]. The
 #' section files also hold blank, null and party votes, and may report annulled

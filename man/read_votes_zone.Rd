@@ -52,10 +52,11 @@ included, and is much smaller than the results by section in
 \details{
 \code{qt_votos_nominais} counts every vote cast for a candidate, including votes
 that TSE annulled or that are still under appeal (\emph{sub judice}).
-\code{qt_votos_nominais_validos} counts only the valid ones, and
+\code{qt_votos_nominais_validos} counts only the votes valid for the candidate.
 \code{nm_tipo_destinacao_votos} says how TSE counted the votes in each row, such
-as \code{"Válido"}, \code{"Anulado"} or \code{"Anulado sub judice"}. TSE leaves the last
-two columns out of some years, such as 2002 to 2014.
+as \code{"Válido"}, \code{"Anulado"}, \code{"Anulado sub judice"} or \code{"Válido (legenda)"},
+for votes that went to the party. TSE leaves the last two columns out of
+some years, such as 2002 to 2014.
 
 Totals by zone can differ from totals by section in \code{\link[=read_votes]{read_votes()}}. The
 section files also hold blank, null and party votes, and may report annulled
