@@ -57,3 +57,13 @@ test_that("read_polling_places() filters by IBGE code", {
   places <- read_polling_places(2022, code_muni = 1200013)
   expect_equal(places$nm_municipio, "ACRELÂNDIA")
 })
+
+test_that("read_polling_places() leaves the IBGE code missing abroad", {
+  local_cache()
+  write_fixture_zip(fixture_places, "polling_places", 2022)
+  places <- read_polling_places(2022)
+  abroad <- places[places$sg_uf == "ZZ", ]
+  expect_equal(abroad$cd_municipio, 29173L)
+  expect_equal(abroad$code_muni, NA_integer_)
+  expect_false(anyNA(places$code_muni[places$sg_uf != "ZZ"]))
+})
