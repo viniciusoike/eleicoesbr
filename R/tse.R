@@ -18,7 +18,13 @@ tse_datasets <- list(
     prefix = "eleitorado_local_votacao",
     by_uf = FALSE,
     first_year = 2010,
-    columns = c("nr_turno", "cd_municipio", "nr_latitude", "nr_longitude")
+    columns = c(
+      "sg_uf",
+      "nr_turno",
+      "cd_municipio",
+      "nr_latitude",
+      "nr_longitude"
+    )
   ),
   candidates = list(
     folder = "consulta_cand",
@@ -77,11 +83,17 @@ tse_url <- function(dataset, year, uf = NULL) {
 #' Parquet file while this one downloads or converts, a failure in either
 #' step returns that reader's file instead.
 #'
+#' Polling places cached by eleicoesbr 0.1.0 may cover a single state, and
+#' `drop_single_state()` deletes such a file first, so it is built again.
+#'
 #' @return Path to the Parquet file.
 #' @noRd
 tse_parquet <- function(dataset, year, uf = NULL) {
   parquet <- cache_path(dataset, year, uf, ext = "parquet")
   zip <- cache_path(dataset, year, uf, ext = "zip")
+  if (dataset == "polling_places") {
+    drop_single_state(parquet)
+  }
   if (file.exists(parquet)) {
     remove_archive(zip)
     return(parquet)
@@ -107,6 +119,48 @@ tse_parquet <- function(dataset, year, uf = NULL) {
   }
   remove_archive(zip)
   return(parquet)
+}
+
+#' Delete a national Parquet file that holds a single state
+#'
+#' eleicoesbr 0.1.0 converted the first CSV in an archive. Since 2026 the
+#' polling-place archive holds one CSV per state plus their union, so 0.1.0
+#' cached one state under the national name. A complete file has every state.
+#'
+#' Deletes the file before it is rebuilt, so that a failed download raises an
+#' error instead of falling back to it.
+#' @noRd
+drop_single_state <- function(parquet) {
+  if (!file.exists(parquet) || !is_single_state(parquet)) {
+    return(invisible(parquet))
+  }
+  if (!delete_file(parquet)) {
+    cli::cli_abort(
+      c(
+        "{.file {basename(parquet)}} in the cache holds only one state.",
+        "x" = "It is incomplete and could not be deleted.",
+        "i" = "Delete it yourself, then read it again: {.path {parquet}}"
+      ),
+      class = "eleicoesbr_error_cache",
+      call = NULL
+    )
+  }
+  cli::cli_inform(c(
+    "!" = "{.file {basename(parquet)}} in the cache held only one state.",
+    "i" = "An earlier version of eleicoesbr saved it. Building it again."
+  ))
+  return(invisible(parquet))
+}
+
+#' Do all rows of a Parquet file belong to one state?
+#' @noRd
+is_single_state <- function(parquet) {
+  con <- duckdb_con()
+  sql <- sprintf(
+    "SELECT min(sg_uf) = max(sg_uf) AS single FROM (%s)",
+    parquet_sql(con, parquet)
+  )
+  return(isTRUE(DBI::dbGetQuery(con, sql)$single))
 }
 
 #' Run a cache step unless another reader publishes the Parquet file first
@@ -266,6 +320,13 @@ download_file <- function(url, destfile) {
   )
 }
 
+# Hint for archive errors, where `zip` is the archive. The archive stays in the
+# cache, so later calls fail on the same file until it is deleted.
+archive_hint <- paste(
+  "To download the archive again, delete {.path {zip}},",
+  "or empty the cache with {.fun eleicoesbr_cache_clear}."
+)
+
 #' Convert a CSV inside a TSE zip to Parquet
 #'
 #' TSE CSVs are Latin-1 and semicolon-separated. The CSV is extracted to a
@@ -283,7 +344,8 @@ csv_to_parquet <- function(zip, parquet, csv) {
       c(
         "{.file {basename(zip)}} holds none of {.file {csv}}.",
         "i" = "TSE may have changed how it packs this file.",
-        "i" = "Archive contents: {.file {files}}"
+        "i" = "Archive contents: {.file {files}}",
+        "i" = archive_hint
       ),
       class = "eleicoesbr_error_archive",
       call = NULL
@@ -319,7 +381,8 @@ check_columns <- function(parquet, columns, zip) {
     cli::cli_abort(
       c(
         "The CSV in {.file {basename(zip)}} lacks column{?s} {.field {missing}}.",
-        "i" = "TSE may have changed the layout of this file."
+        "i" = "TSE may have changed the layout of this file.",
+        "i" = archive_hint
       ),
       class = "eleicoesbr_error_archive",
       call = NULL

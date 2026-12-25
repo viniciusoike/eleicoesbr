@@ -16,8 +16,10 @@ read_votes_zone(
 \arguments{
 \item{year}{Election year, from 1994 on.}
 
-\item{uf}{State abbreviation. \code{NULL}, the default, keeps all states, and
-also votes cast abroad (\code{sg_uf} = \code{"ZZ"}).}
+\item{uf}{State abbreviation. \code{NULL}, the default, keeps all states and
+votes cast abroad. Presidential votes are in the rows of each state, so
+\code{"BR"} is not accepted. For votes cast abroad only, keep the default and
+filter \code{sg_uf == "ZZ"}.}
 
 \item{round}{Election round, \code{1} or \code{2}. \code{NULL}, the default, keeps both.}
 
@@ -48,6 +50,18 @@ included, and is much smaller than the results by section in
 \code{\link[=read_votes]{read_votes()}}.
 }
 \details{
+\code{qt_votos_nominais} counts every vote cast for a candidate, including votes
+that TSE annulled or that are still under appeal (\emph{sub judice}).
+\code{qt_votos_nominais_validos} counts only the valid ones, and
+\code{nm_tipo_destinacao_votos} says how TSE counted the votes in each row, such
+as \code{"Válido"}, \code{"Anulado"} or \code{"Anulado sub judice"}. TSE leaves the last
+two columns out of some years, such as 2002 to 2014.
+
+Totals by zone can differ from totals by section in \code{\link[=read_votes]{read_votes()}}. The
+section files also hold blank, null and party votes, and may report annulled
+votes under number 97, "Voto anulado e apurado em separado", instead of
+under the candidate.
+
 TSE marks missing values with \code{-1} (blank) or \code{-3} (not recorded that
 year) in numeric columns, such as \code{nr_zona} in early years, and with
 \verb{#NULO} or \verb{#NE} in text columns.

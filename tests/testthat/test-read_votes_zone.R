@@ -39,3 +39,8 @@ test_that("read_votes_zone() validates its arguments", {
   expect_error(read_votes_zone(2022, round = 3), "round")
   expect_error(read_votes_zone(2022, code_muni = 71072), "code_muni_tse")
 })
+
+test_that("read_votes_zone(uf = 'BR') says where presidential votes are", {
+  expect_error(read_votes_zone(2022, uf = "BR"), "each state")
+  expect_error(read_votes_zone(2024, uf = "BR"), "each state")
+})

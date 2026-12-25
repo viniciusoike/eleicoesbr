@@ -12,6 +12,7 @@
 * `read_votes()` and `read_polling_places()` now return `code_muni`, the IBGE municipality code, after `cd_municipio`, and filter by IBGE code with the new `code_muni` argument.
 * `code_muni_tse` now rejects empty vectors and numbers too large to be a code.
 * The cache keeps only the Parquet copy of each file and deletes the TSE archive once the conversion succeeds. This includes archives you put in the cache folder yourself, so keep your own copies elsewhere.
+* `read_polling_places(2026)` now returns every state. TSE changed the layout of this archive, and 0.1.0 read only its first state. A 2026 file cached by 0.1.0 is detected and built again on the next read.
 * A cache folder whose name has wildcards, such as `cache[TSE]`, no longer reads files from another folder that matches them.
 
 # eleicoesbr 0.1.0

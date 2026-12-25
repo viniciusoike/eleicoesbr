@@ -27,9 +27,10 @@ party, coalition, candidacy status and outcome. Candidates in a runoff
 appear once per round.
 }
 \details{
-\code{sq_candidato} identifies a candidate within an election. Join to the vote
-tables, such as \code{\link[=read_votes_zone]{read_votes_zone()}}, on \code{sq_candidato} and \code{nr_turno}, so
-runoff votes meet the runoff outcome.
+\code{sq_candidato} identifies a candidate within an election. Join to
+\code{\link[=read_votes_zone]{read_votes_zone()}} on \code{sq_candidato} and \code{nr_turno}, so runoff votes meet
+the runoff outcome. The case of \code{ds_cargo} differs between the two, as in
+\code{"GOVERNADOR"} here and \code{"Governador"} there, so do not join on it.
 }
 \examples{
 \dontrun{

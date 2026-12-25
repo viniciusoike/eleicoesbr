@@ -7,13 +7,27 @@
 #' included, and is much smaller than the results by section in
 #' [read_votes()].
 #'
+#' `qt_votos_nominais` counts every vote cast for a candidate, including votes
+#' that TSE annulled or that are still under appeal (*sub judice*).
+#' `qt_votos_nominais_validos` counts only the valid ones, and
+#' `nm_tipo_destinacao_votos` says how TSE counted the votes in each row, such
+#' as `"Válido"`, `"Anulado"` or `"Anulado sub judice"`. TSE leaves the last
+#' two columns out of some years, such as 2002 to 2014.
+#'
+#' Totals by zone can differ from totals by section in [read_votes()]. The
+#' section files also hold blank, null and party votes, and may report annulled
+#' votes under number 97, "Voto anulado e apurado em separado", instead of
+#' under the candidate.
+#'
 #' TSE marks missing values with `-1` (blank) or `-3` (not recorded that
 #' year) in numeric columns, such as `nr_zona` in early years, and with
 #' `#NULO` or `#NE` in text columns.
 #'
 #' @param year Election year, from 1994 on.
-#' @param uf State abbreviation. `NULL`, the default, keeps all states, and
-#'   also votes cast abroad (`sg_uf` = `"ZZ"`).
+#' @param uf State abbreviation. `NULL`, the default, keeps all states and
+#'   votes cast abroad. Presidential votes are in the rows of each state, so
+#'   `"BR"` is not accepted. For votes cast abroad only, keep the default and
+#'   filter `sg_uf == "ZZ"`.
 #' @inheritParams read_votes
 #'
 #' @return A tibble, or a lazy table when `lazy = TRUE`. Column names are the

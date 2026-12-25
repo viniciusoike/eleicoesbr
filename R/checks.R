@@ -56,6 +56,16 @@ check_uf <- function(
   allow_br = TRUE,
   call = rlang::caller_env()
 ) {
+  if (!allow_br && identical(uf, "BR")) {
+    cli::cli_abort(
+      c(
+        "{.arg uf} must be a state abbreviation, not {.val BR}.",
+        "i" = "Presidential votes are in the rows of each state.",
+        "i" = "Use {.code uf = NULL} for the whole country."
+      ),
+      call = call
+    )
+  }
   valid <- if (allow_br) c(ufs, "BR") else ufs
   if (!is.character(uf) || length(uf) != 1 || !uf %in% valid) {
     hint <- if (allow_br) ", or {.val BR} for president"

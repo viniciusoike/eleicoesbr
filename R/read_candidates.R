@@ -5,9 +5,10 @@
 #' party, coalition, candidacy status and outcome. Candidates in a runoff
 #' appear once per round.
 #'
-#' `sq_candidato` identifies a candidate within an election. Join to the vote
-#' tables, such as [read_votes_zone()], on `sq_candidato` and `nr_turno`, so
-#' runoff votes meet the runoff outcome.
+#' `sq_candidato` identifies a candidate within an election. Join to
+#' [read_votes_zone()] on `sq_candidato` and `nr_turno`, so runoff votes meet
+#' the runoff outcome. The case of `ds_cargo` differs between the two, as in
+#' `"GOVERNADOR"` here and `"Governador"` there, so do not join on it.
 #'
 #' @param year Election year, from 1994 on.
 #' @param uf State abbreviation, or `"BR"` for president and vice-president.

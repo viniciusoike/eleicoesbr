@@ -291,3 +291,49 @@ test_that("readers validate year, round and lazy before touching the cache", {
   expect_error(read_candidates(2022, lazy = 2), "lazy")
   expect_error(read_polling_places(2022, lazy = NA), "lazy")
 })
+
+test_that("archive errors say how to replace the cached archive", {
+  local_cache()
+  # No CSV with a known name
+  write_fixture_archive(fixture_candidates[1], "candidates", 2022)
+  expect_error(read_candidates(2022), "eleicoesbr_cache_clear")
+  # Missing columns
+  csvs <- list(votacao_candidato_munzona_2022_BRASIL.csv = c("A;B", "1;2"))
+  write_fixture_archive(csvs, "votes_zone", 2022)
+  expect_error(read_votes_zone(2022), "eleicoesbr_cache_clear")
+})
+
+test_that("the _BRASIL.csv union wins over <archive>.csv in any order", {
+  union <- fixture_candidates["consulta_cand_2022_BRASIL.csv"]
+  plain <- rlang::set_names(fixture_candidates[1], "consulta_cand_2022.csv")
+  for (csvs in list(c(plain, union), c(union, plain))) {
+    local_cache()
+    write_fixture_archive(csvs, "candidates", 2022)
+    expect_equal(nrow(read_candidates(2022)), 4)
+  }
+})
+
+test_that("a by-state archive in the national layout reads its union", {
+  local_cache()
+  csvs <- list(
+    votacao_secao_2022_BR_AC.csv = fixture_votes[1:2],
+    votacao_secao_2022_BR_BRASIL.csv = fixture_votes
+  )
+  write_fixture_archive(csvs, "votes", 2022, "BR")
+  expect_equal(nrow(read_votes(2022, uf = "BR")), 6)
+})
+
+test_that("a by-state archive without a CSV named after it raises an error", {
+  dir <- local_cache()
+  # Named after the year only, so this may not be the requested state.
+  csvs <- list(
+    votacao_secao_2022_AC.csv = fixture_votes[1:2],
+    votacao_secao_2022_BRASIL.csv = fixture_votes
+  )
+  write_fixture_archive(csvs, "votes", 2022, "SP")
+  expect_error(
+    read_votes(2022, uf = "SP"),
+    class = "eleicoesbr_error_archive"
+  )
+  expect_false(any(grepl("parquet", list.files(dir))))
+})

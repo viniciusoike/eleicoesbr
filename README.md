@@ -116,8 +116,14 @@ read_votes_zone(2024, round = 1, code_muni = 3550308) |>
 #> 3 PABLO MARÇAL      1719274
 ```
 
+`qt_votos_nominais` includes votes that TSE annulled or that are still
+under appeal (*sub judice*). For valid votes only, use
+`qt_votos_nominais_validos`. `nm_tipo_destinacao_votos` says how TSE
+counted the votes in each row. Some years, such as 2002 to 2014, lack
+these two columns. Totals by zone can differ from totals by section.
+
 `read_candidates()` returns one row per candidate and round, with party,
-coalition and outcome. Join candidates to the vote tables on
+coalition and outcome. Join candidates to `read_votes_zone()` on
 `sq_candidato` and `nr_turno`.
 
 ``` r
