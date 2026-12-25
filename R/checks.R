@@ -92,13 +92,46 @@ check_round <- function(round, call = rlang::caller_env()) {
 }
 
 check_code_muni_tse <- function(code_muni_tse, call = rlang::caller_env()) {
-  if (!is.null(code_muni_tse) && !is_whole(code_muni_tse)) {
+  if (!is.null(code_muni_tse)) {
+    check_codes(code_muni_tse, "code_muni_tse", "TSE", call)
+  }
+  return(invisible(code_muni_tse))
+}
+
+#' Municipality codes must be whole numbers that fit in an R integer, since
+#' readers compare them with integer columns. An empty vector is an error
+#' because it would silently match no rows.
+#' @param arg Name of the argument, for the message.
+#' @param source `"TSE"` or `"IBGE"`, for the message.
+#' @noRd
+check_codes <- function(codes, arg, source, call) {
+  if (!is_whole(codes)) {
     cli::cli_abort(
-      "{.arg code_muni_tse} must be TSE municipality codes, as whole numbers, or {.code NULL}.",
+      "{.arg {arg}} must be {source} municipality codes, as whole numbers, or {.code NULL}.",
       call = call
     )
   }
-  return(invisible(code_muni_tse))
+  if (length(codes) == 0) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} is empty.",
+        "i" = "Use {.code NULL} to keep every municipality."
+      ),
+      call = call
+    )
+  }
+  large <- codes[abs(codes) > .Machine$integer.max]
+  if (length(large) > 0) {
+    large <- format(large, scientific = FALSE, trim = TRUE)
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} must be {source} municipality codes.",
+        "x" = "{large} {?is/are} too large to be {?a code/codes}."
+      ),
+      call = call
+    )
+  }
+  return(invisible(codes))
 }
 
 #' Are all values finite whole numbers?
@@ -125,12 +158,7 @@ check_code_muni <- function(
       call = call
     )
   }
-  if (!is_whole(code_muni)) {
-    cli::cli_abort(
-      "{.arg code_muni} must be IBGE municipality codes, as whole numbers, or {.code NULL}.",
-      call = call
-    )
-  }
+  check_codes(code_muni, "code_muni", "IBGE", call)
   # As text, so cli counts the codes instead of reading them as a quantity
   short <- as.character(code_muni[code_muni < 1e6])
   if (length(short) > 0) {

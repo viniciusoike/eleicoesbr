@@ -58,6 +58,16 @@ test_that("read_polling_places() filters by IBGE code", {
   expect_equal(places$nm_municipio, "ACRELÂNDIA")
 })
 
+test_that("read_polling_places() leaves the IBGE code missing abroad", {
+  local_cache()
+  write_fixture_zip(fixture_places, "polling_places", 2022)
+  places <- read_polling_places(2022)
+  abroad <- places[places$sg_uf == "ZZ", ]
+  expect_equal(abroad$cd_municipio, 29173L)
+  expect_equal(abroad$code_muni, NA_integer_)
+  expect_false(anyNA(places$code_muni[places$sg_uf != "ZZ"]))
+})
+
 test_that("read_polling_places() reads 2026-style national archives", {
   local_cache()
   # Since 2026 TSE ships one CSV per state plus their union.
@@ -67,5 +77,5 @@ test_that("read_polling_places() reads 2026-style national archives", {
   )
   write_fixture_archive(csvs, "polling_places", 2026)
   places <- read_polling_places(2026)
-  expect_equal(nrow(places), 4)
+  expect_equal(nrow(places), 5)
 })

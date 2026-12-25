@@ -140,6 +140,24 @@ test_that("read_votes() rejects municipality codes that are not whole numbers", 
   expect_error(read_votes(2022, uf = "BR", code_muni = Inf), "whole")
 })
 
+test_that("readers reject municipality codes too large to be a code", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  write_fixture_zip(fixture_places, "polling_places", 2022)
+  expect_error(read_votes(2022, uf = "BR", code_muni_tse = 1e10), "too large")
+  expect_error(read_votes(2022, uf = "BR", code_muni = 1e10), "too large")
+  expect_error(read_polling_places(2022, code_muni_tse = 1e10), "too large")
+})
+
+test_that("readers reject empty municipality codes", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  write_fixture_zip(fixture_places, "polling_places", 2022)
+  expect_error(read_votes(2022, uf = "BR", code_muni = integer()), "empty")
+  expect_error(read_votes(2022, uf = "BR", code_muni_tse = numeric()), "empty")
+  expect_error(read_polling_places(2022, code_muni = numeric()), "empty")
+})
+
 test_that("read_votes() adds IBGE codes after the connection is replaced", {
   local_cache()
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")

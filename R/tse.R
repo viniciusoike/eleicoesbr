@@ -298,8 +298,9 @@ csv_to_parquet <- function(zip, parquet, csv) {
   con <- duckdb_con()
   sql <- sprintf(
     "COPY (SELECT * FROM read_csv(%s, delim = ';', encoding = 'latin-1',
-       normalize_names = true)) TO %s (FORMAT parquet)",
-    DBI::dbQuoteString(con, file.path(tmp, csv)),
+       normalize_names = true, hive_partitioning = false))
+     TO %s (FORMAT parquet)",
+    literal_path(con, file.path(tmp, csv)),
     DBI::dbQuoteString(con, parquet)
   )
   DBI::dbExecute(con, sql)
@@ -312,10 +313,7 @@ csv_to_parquet <- function(zip, parquet, csv) {
 #' @noRd
 check_columns <- function(parquet, columns, zip) {
   con <- duckdb_con()
-  sql <- sprintf(
-    "SELECT * FROM read_parquet(%s) LIMIT 0",
-    DBI::dbQuoteString(con, parquet)
-  )
+  sql <- paste(parquet_sql(con, parquet), "LIMIT 0")
   missing <- setdiff(columns, names(DBI::dbGetQuery(con, sql)))
   if (length(missing) > 0) {
     cli::cli_abort(
