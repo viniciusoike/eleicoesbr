@@ -28,7 +28,8 @@ fixture_votes <- c(
   '2022;1;"SP";71072;"SÃO PAULO";1;10;1;"Presidente";22;"BOLSONARO";100;1015',
   '2022;2;"SP";71072;"SÃO PAULO";1;10;1;"Presidente";13;"LULA";130;1015',
   '2022;2;"SP";71072;"SÃO PAULO";1;10;1;"Presidente";22;"BOLSONARO";105;1015',
-  '2022;2;"RJ";60011;"RIO DE JANEIRO";4;20;1;"Presidente";13;"LULA";90;1031'
+  '2022;2;"RJ";60011;"RIO DE JANEIRO";4;20;1;"Presidente";13;"LULA";90;1031',
+  '2022;2;"ZZ";29173;"KATMANDU";1;3001;1;"Presidente";13;"LULA";7;1601'
 )
 
 fixture_places <- c(
@@ -40,5 +41,6 @@ fixture_places <- c(
   '2022;1;"SP";"71072";"SÃO PAULO";1;10;1015;"COLÉGIO A";"-23.56";"-46.65";300',
   '2022;2;"SP";"71072";"SÃO PAULO";1;10;1015;"COLÉGIO A";"-23.56";"-46.65";300',
   '2022;2;"SP";"71072";"SÃO PAULO";1;11;1016;"PRESÍDIO B";"-1";"-1";40',
-  '2022;2;"AC";"01120";"ACRELÂNDIA";8;8;1015;"ESCOLA C";"-9.82";"-66.88";201'
+  '2022;2;"AC";"01120";"ACRELÂNDIA";8;8;1015;"ESCOLA C";"-9.82";"-66.88";201',
+  '2022;2;"ZZ";"29173";"KATMANDU";1;3001;1601;"EMBAIXADA D";"27.72";"85.33";50'
 )

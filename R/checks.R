@@ -79,12 +79,85 @@ check_round <- function(round, call = rlang::caller_env()) {
   return(invisible(round))
 }
 
-check_code_muni <- function(code_muni_tse, call = rlang::caller_env()) {
-  if (!is.null(code_muni_tse) && !is.numeric(code_muni_tse)) {
+check_code_muni_tse <- function(code_muni_tse, call = rlang::caller_env()) {
+  if (!is.null(code_muni_tse)) {
+    check_codes(code_muni_tse, "code_muni_tse", "TSE", call)
+  }
+  return(invisible(code_muni_tse))
+}
+
+#' Municipality codes must be whole numbers that fit in an R integer, since
+#' readers compare them with integer columns. An empty vector is an error
+#' because it would silently match no rows.
+#' @param arg Name of the argument, for the message.
+#' @param source `"TSE"` or `"IBGE"`, for the message.
+#' @noRd
+check_codes <- function(codes, arg, source, call) {
+  if (!is_whole(codes)) {
     cli::cli_abort(
-      "{.arg code_muni_tse} must be numeric TSE municipality codes or {.code NULL}.",
+      "{.arg {arg}} must be {source} municipality codes, as whole numbers, or {.code NULL}.",
       call = call
     )
   }
-  return(invisible(code_muni_tse))
+  if (length(codes) == 0) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} is empty.",
+        "i" = "Use {.code NULL} to keep every municipality."
+      ),
+      call = call
+    )
+  }
+  large <- codes[abs(codes) > .Machine$integer.max]
+  if (length(large) > 0) {
+    large <- format(large, scientific = FALSE, trim = TRUE)
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} must be {source} municipality codes.",
+        "x" = "{large} {?is/are} too large to be {?a code/codes}."
+      ),
+      call = call
+    )
+  }
+  return(invisible(codes))
+}
+
+#' Are all values finite whole numbers?
+#' @noRd
+is_whole <- function(x) {
+  ok <- is.numeric(x) && all(is.finite(x)) && all(x == trunc(x))
+  return(ok)
+}
+
+#' IBGE codes have 7 digits and TSE codes at most 5, so a short code passed
+#' as `code_muni` is almost surely a TSE code.
+#' @noRd
+check_code_muni <- function(
+  code_muni,
+  code_muni_tse,
+  call = rlang::caller_env()
+) {
+  if (is.null(code_muni)) {
+    return(invisible(code_muni))
+  }
+  if (!is.null(code_muni_tse)) {
+    cli::cli_abort(
+      "Use {.arg code_muni} or {.arg code_muni_tse}, not both.",
+      call = call
+    )
+  }
+  check_codes(code_muni, "code_muni", "IBGE", call)
+  # As text, so cli counts the codes instead of reading them as a quantity
+  short <- as.character(code_muni[code_muni < 1e6])
+  if (length(short) > 0) {
+    cli::cli_abort(
+      c(
+        "{.arg code_muni} takes 7-digit IBGE codes.",
+        "x" = "{short} look{?s/} like {?a TSE code/TSE codes}.",
+        "i" = "Pass TSE codes to {.arg code_muni_tse} instead."
+      ),
+      call = call
+    )
+  }
+  return(invisible(code_muni))
 }

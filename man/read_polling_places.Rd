@@ -4,7 +4,13 @@
 \alias{read_polling_places}
 \title{Read polling places}
 \usage{
-read_polling_places(year, round = NULL, code_muni_tse = NULL, lazy = FALSE)
+read_polling_places(
+  year,
+  round = NULL,
+  code_muni_tse = NULL,
+  code_muni = NULL,
+  lazy = FALSE
+)
 }
 \arguments{
 \item{year}{Election year, from 2010 on.}
@@ -15,13 +21,19 @@ read_polling_places(year, round = NULL, code_muni_tse = NULL, lazy = FALSE)
 keeps all. TSE codes differ from IBGE codes. São Paulo, for example, is
 \code{71072}.}
 
+\item{code_muni}{IBGE municipality codes to keep, with 7 digits, as in
+geobr. São Paulo is \code{3550308}. Use either \code{code_muni} or
+\code{code_muni_tse}.}
+
 \item{lazy}{If \code{TRUE}, return a lazy DuckDB table to filter further and
 \code{\link[dplyr:compute]{dplyr::collect()}} yourself. Useful for large files, which can hold tens
 of millions of rows.}
 }
 \value{
 A tibble, or a lazy table when \code{lazy = TRUE}. Column names are the
-TSE names in lowercase, plus numeric \code{lat} and \code{lon}.
+TSE names in lowercase, plus \code{code_muni}, the IBGE code from
+\link{municipios}, and numeric \code{lat} and \code{lon}. \code{cd_municipio} holds the TSE
+municipality code.
 }
 \description{
 Downloads the TSE polling-place file (\code{eleitorado_local_votacao}) on first

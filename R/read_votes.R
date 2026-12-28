@@ -13,43 +13,47 @@
 #' @param code_muni_tse TSE municipality codes to keep. `NULL`, the default,
 #'   keeps all. TSE codes differ from IBGE codes. São Paulo, for example, is
 #'   `71072`.
+#' @param code_muni IBGE municipality codes to keep, with 7 digits, as in
+#'   geobr. São Paulo is `3550308`. Use either `code_muni` or
+#'   `code_muni_tse`.
 #' @param lazy If `TRUE`, return a lazy DuckDB table to filter further and
 #'   [dplyr::collect()] yourself. Useful for large files, which can hold tens
 #'   of millions of rows.
 #'
 #' @return A tibble, or a lazy table when `lazy = TRUE`. Column names are the
-#'   TSE names in lowercase.
+#'   TSE names in lowercase, so `cd_municipio` holds the TSE municipality
+#'   code. `code_muni`, right after it, holds the IBGE code from
+#'   [municipios]. It is `NA` for sections abroad.
 #' @export
 #' @examples
 #' \dontrun{
 #' # 2022 presidential runoff in São Paulo city
 #' read_votes(2022, uf = "BR", round = 2, code_muni_tse = 71072)
+#'
+#' # The same, with the IBGE code
+#' read_votes(2022, uf = "BR", round = 2, code_muni = 3550308)
 #' }
 read_votes <- function(
   year,
   uf,
   round = NULL,
   code_muni_tse = NULL,
+  code_muni = NULL,
   lazy = FALSE
 ) {
   check_year(year, "votes")
   check_uf(uf, year)
   check_round(round)
-  check_code_muni(code_muni_tse)
+  check_code_muni_tse(code_muni_tse)
+  check_code_muni(code_muni, code_muni_tse)
 
   path <- tse_parquet("votes", year, uf)
-  votes <- parquet_tbl(path)
+  votes <- add_code_muni(parquet_tbl(path))
 
   if (!is.null(round)) {
     votes <- dplyr::filter(votes, .data$nr_turno == !!round)
   }
-  if (!is.null(code_muni_tse)) {
-    codes <- as.integer(code_muni_tse)
-    votes <- dplyr::filter(
-      votes,
-      as.integer(.data$cd_municipio) %in% !!codes
-    )
-  }
+  votes <- filter_muni(votes, code_muni, code_muni_tse)
 
   return(maybe_collect(votes, lazy))
 }

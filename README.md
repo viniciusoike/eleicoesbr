@@ -90,6 +90,25 @@ votes |>
 #> 5 AMELIA KERR NOGUEIRA PROFA - EE             -23.7 -46.8  5680
 ```
 
+## IBGE codes
+
+TSE numbers municipalities with its own codes, while census data and
+maps use IBGE codes. Both read functions add `code_muni`, the IBGE code,
+right after `cd_municipio`, the TSE code, and filter by either one. The
+`municipios` table matches the two. Its column names follow geobr, so
+results join directly to `geobr::read_municipality()`.
+
+``` r
+read_votes(2022, uf = "BR", round = 2, code_muni = 3550308) |>
+  distinct(cd_municipio, code_muni, nm_municipio)
+#> # A tibble: 1 × 3
+#>   cd_municipio code_muni nm_municipio
+#>          <int>     <int> <chr>       
+#> 1        71072   3550308 SÃO PAULO
+```
+
+Sections abroad have no IBGE code, so `code_muni` is `NA` for them.
+
 ## Large files
 
 The larger files hold tens of millions of rows. With `lazy = TRUE`, the

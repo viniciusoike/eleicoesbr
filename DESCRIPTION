@@ -1,6 +1,6 @@
 Package: eleicoesbr
 Title: Download Brazilian Election Results and Polling Places by Section
-Version: 0.1.0
+Version: 0.1.0.9000
 Authors@R: 
     person("Vinicius", "Oike", , "viniciusoike@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0009-0005-8015-9189"))
@@ -27,3 +27,6 @@ Imports:
     duckdb (>= 1.5.5),
     rlang,
     withr
+Depends: 
+    R (>= 3.5)
+LazyData: true

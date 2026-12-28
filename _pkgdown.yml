@@ -20,6 +20,9 @@ reference:
     contents:
       - read_votes
       - read_polling_places
+  - title: Municipality codes
+    contents:
+      - municipios
   - title: Cache
     contents:
       - eleicoesbr_cache_clear

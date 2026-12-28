@@ -75,6 +75,17 @@ votes |>
   head(5)
 ```
 
+## IBGE codes
+
+TSE numbers municipalities with its own codes, while census data and maps use IBGE codes. Both read functions add `code_muni`, the IBGE code, right after `cd_municipio`, the TSE code, and filter by either one. The `municipios` table matches the two. Its column names follow geobr, so results join directly to `geobr::read_municipality()`.
+
+```{r ibge}
+read_votes(2022, uf = "BR", round = 2, code_muni = 3550308) |>
+  distinct(cd_municipio, code_muni, nm_municipio)
+```
+
+Sections abroad have no IBGE code, so `code_muni` is `NA` for them.
+
 ## Large files
 
 The larger files hold tens of millions of rows. With `lazy = TRUE`, the read functions return a lazy DuckDB table. Filter and aggregate it, then `collect()` the result.
