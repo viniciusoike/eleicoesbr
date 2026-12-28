@@ -121,7 +121,7 @@ test_that("a reader whose download fails gets a Parquet another reader published
   local_cache()
   zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
   staged <- withr::local_tempfile(fileext = ".parquet")
-  csv_to_parquet(zip, staged)
+  csv_to_parquet(zip, staged, "votacao_secao_2022_BR.csv")
   file.remove(zip)
   parquet <- cache_path("votes", 2022, "BR", ext = "parquet")
   local_mocked_bindings(
@@ -179,7 +179,7 @@ test_that("a failed conversion leaves no Parquet file in the cache", {
   dir <- local_cache()
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")
   local_mocked_bindings(
-    csv_to_parquet = function(zip, parquet) {
+    csv_to_parquet = function(zip, parquet, csv) {
       writeLines("half a parquet", parquet)
       stop("disk full")
     }
@@ -258,9 +258,10 @@ test_that("a failed move into the cache raises a cache error", {
   dir <- local_cache()
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")
   parquet <- cache_path("votes", 2022, "BR", ext = "parquet")
+  convert <- csv_to_parquet
   local_mocked_bindings(
-    csv_to_parquet = function(zip, parquet_part) {
-      writeLines("parquet bytes", parquet_part)
+    csv_to_parquet = function(zip, parquet_part, csv) {
+      convert(zip, parquet_part, csv)
       # Something else takes the final name in the meantime.
       dir.create(parquet)
       writeLines("x", file.path(parquet, "file"))
@@ -268,4 +269,71 @@ test_that("a failed move into the cache raises a cache error", {
   )
   expect_error(read_votes(2022, uf = "BR"), class = "eleicoesbr_error_cache")
   expect_false(any(grepl("\\.part$", list.files(dir))))
+})
+
+test_that("an archive whose CSV lacks the columns the reader needs is not cached", {
+  dir <- local_cache()
+  csvs <- list(
+    consulta_cand_2022_BRASIL.csv = c('"FOO";"BAR"', '1;2')
+  )
+  write_fixture_archive(csvs, "candidates", 2022)
+  expect_error(read_candidates(2022), class = "eleicoesbr_error_archive")
+  expect_false(any(grepl("parquet", list.files(dir))))
+})
+
+test_that("readers validate year, round and lazy before touching the cache", {
+  local_cache()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) stop("no network in tests")
+  )
+  expect_error(read_votes(Inf, uf = "SP"), "year")
+  expect_error(read_votes_zone(2022, round = list(2)), "round")
+  expect_error(read_candidates(2022, lazy = 2), "lazy")
+  expect_error(read_polling_places(2022, lazy = NA), "lazy")
+})
+
+test_that("archive errors say how to replace the cached archive", {
+  local_cache()
+  # No CSV with a known name
+  write_fixture_archive(fixture_candidates[1], "candidates", 2022)
+  expect_error(read_candidates(2022), "eleicoesbr_cache_clear")
+  # Missing columns
+  csvs <- list(votacao_candidato_munzona_2022_BRASIL.csv = c("A;B", "1;2"))
+  write_fixture_archive(csvs, "votes_zone", 2022)
+  expect_error(read_votes_zone(2022), "eleicoesbr_cache_clear")
+})
+
+test_that("the _BRASIL.csv union wins over <archive>.csv in any order", {
+  union <- fixture_candidates["consulta_cand_2022_BRASIL.csv"]
+  plain <- rlang::set_names(fixture_candidates[1], "consulta_cand_2022.csv")
+  for (csvs in list(c(plain, union), c(union, plain))) {
+    local_cache()
+    write_fixture_archive(csvs, "candidates", 2022)
+    expect_equal(nrow(read_candidates(2022)), 4)
+  }
+})
+
+test_that("a by-state archive in the national layout reads its union", {
+  local_cache()
+  csvs <- list(
+    votacao_secao_2022_BR_AC.csv = fixture_votes[1:2],
+    votacao_secao_2022_BR_BRASIL.csv = fixture_votes
+  )
+  write_fixture_archive(csvs, "votes", 2022, "BR")
+  expect_equal(nrow(read_votes(2022, uf = "BR")), 6)
+})
+
+test_that("a by-state archive without a CSV named after it raises an error", {
+  dir <- local_cache()
+  # Named after the year only, so this may not be the requested state.
+  csvs <- list(
+    votacao_secao_2022_AC.csv = fixture_votes[1:2],
+    votacao_secao_2022_BRASIL.csv = fixture_votes
+  )
+  write_fixture_archive(csvs, "votes", 2022, "SP")
+  expect_error(
+    read_votes(2022, uf = "SP"),
+    class = "eleicoesbr_error_archive"
+  )
+  expect_false(any(grepl("parquet", list.files(dir))))
 })

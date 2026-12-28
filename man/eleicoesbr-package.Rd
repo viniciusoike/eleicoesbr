@@ -4,11 +4,11 @@
 \name{eleicoesbr-package}
 \alias{eleicoesbr}
 \alias{eleicoesbr-package}
-\title{eleicoesbr: Download Brazilian Election Results and Polling Places by Section}
+\title{eleicoesbr: Download Brazilian Election Results, Candidates and Polling Places}
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 
-Download, cache and query section-level election results and polling places published by the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, TSE) at \url{https://dadosabertos.tse.jus.br/}. Files are cached locally as 'Parquet' and queried with 'DuckDB', so users can filter whole-state results before loading them into memory.
+Download, cache and query election results by section and by zone, candidates and polling places published by the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, TSE) at \url{https://dadosabertos.tse.jus.br/}. Files are cached locally as 'Parquet' and queried with 'DuckDB', so users can filter whole-state results before loading them into memory.
 }
 \seealso{
 Useful links:

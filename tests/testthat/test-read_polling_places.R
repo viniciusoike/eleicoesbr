@@ -67,3 +67,73 @@ test_that("read_polling_places() leaves the IBGE code missing abroad", {
   expect_equal(abroad$code_muni, NA_integer_)
   expect_false(anyNA(places$code_muni[places$sg_uf != "ZZ"]))
 })
+
+test_that("read_polling_places() reads 2026-style national archives", {
+  local_cache()
+  # Since 2026 TSE ships one CSV per state plus their union.
+  csvs <- list(
+    eleitorado_local_votacao_2026_AC.csv = fixture_places[c(1, 5)],
+    eleitorado_local_votacao_2026_BRASIL.csv = fixture_places
+  )
+  write_fixture_archive(csvs, "polling_places", 2026)
+  places <- read_polling_places(2026)
+  expect_equal(nrow(places), 5)
+})
+
+# eleicoesbr 0.1.0 converted the first CSV in an archive, which in the 2026
+# layout holds a single state.
+write_stale_places <- function() {
+  csvs <- list(
+    eleitorado_local_votacao_2026_AC.csv = fixture_places[c(1, 5)],
+    eleitorado_local_votacao_2026_BRASIL.csv = fixture_places
+  )
+  zip <- write_fixture_archive(csvs, "polling_places", 2026)
+  parquet <- cache_path("polling_places", 2026, ext = "parquet")
+  csv_to_parquet(zip, parquet, "eleitorado_local_votacao_2026_AC.csv")
+  return(zip)
+}
+
+test_that("a single-state file cached by 0.1.0 is rebuilt from its archive", {
+  dir <- local_cache()
+  write_stale_places()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) stop("no network in tests")
+  )
+  expect_message(places <- read_polling_places(2026), "one state")
+  expect_equal(nrow(places), 5)
+  expect_equal(list.files(dir), "eleitorado_local_votacao_2026.parquet")
+  expect_no_message(again <- read_polling_places(2026))
+  expect_equal(again, places)
+})
+
+test_that("a single-state file without its archive is downloaded again", {
+  local_cache()
+  zip <- write_stale_places()
+  archive <- withr::local_tempfile(fileext = ".zip")
+  file.rename(zip, archive)
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) file.copy(archive, destfile)
+  )
+  expect_equal(nrow(read_polling_places(2026)), 5)
+})
+
+test_that("a single-state file is never returned when the download fails", {
+  local_cache()
+  file.remove(write_stale_places())
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) stop("could not resolve host")
+  )
+  for (attempt in 1:2) {
+    expect_error(
+      read_polling_places(2026),
+      class = "eleicoesbr_error_download"
+    )
+  }
+})
+
+test_that("a single-state file that cannot be deleted raises a cache error", {
+  local_cache()
+  write_stale_places()
+  local_mocked_bindings(delete_file = function(path) invisible(FALSE))
+  expect_error(read_polling_places(2026), class = "eleicoesbr_error_cache")
+})

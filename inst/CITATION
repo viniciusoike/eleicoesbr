@@ -1,6 +1,6 @@
 bibentry(
   bibtype = "Manual",
-  title = "eleicoesbr: Download Brazilian Election Results and Polling Places by Section",
+  title = "eleicoesbr: Download Brazilian Election Results, Candidates and Polling Places",
   author = person("Vinicius", "Oike", comment = c(ORCID = "0009-0005-8015-9189")),
   year = 2026,
   note = paste("R package version", meta$Version),

@@ -30,6 +30,7 @@ read_polling_places <- function(
   check_round(round)
   check_code_muni_tse(code_muni_tse)
   check_code_muni(code_muni, code_muni_tse)
+  check_lazy(lazy)
 
   path <- tse_parquet("polling_places", year)
   places <- add_code_muni(parquet_tbl(path))
