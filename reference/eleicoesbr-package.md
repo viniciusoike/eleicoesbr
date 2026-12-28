@@ -1,10 +1,11 @@
-# eleicoesbr: Download Brazilian Election Results and Polling Places by Section
+# eleicoesbr: Download Brazilian Election Results, Candidates and Polling Places
 
-Download, cache and query section-level election results and polling
-places published by the Brazilian Superior Electoral Court (Tribunal
-Superior Eleitoral, TSE) at <https://dadosabertos.tse.jus.br/>. Files
-are cached locally as 'Parquet' and queried with 'DuckDB', so users can
-filter whole-state results before loading them into memory.
+Download, cache and query election results by section and by zone,
+candidates and polling places published by the Brazilian Superior
+Electoral Court (Tribunal Superior Eleitoral, TSE) at
+<https://dadosabertos.tse.jus.br/>. Files are cached locally as
+'Parquet' and queried with 'DuckDB', so users can filter whole-state
+results before loading them into memory.
 
 ## See also
 

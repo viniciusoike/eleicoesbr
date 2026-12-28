@@ -1,11 +1,16 @@
 # eleicoesbr
 
-eleicoesbr downloads two datasets from the Brazilian Superior Electoral
+eleicoesbr downloads election data from the Brazilian Superior Electoral
 Court (Tribunal Superior Eleitoral,
-[TSE](https://dadosabertos.tse.jus.br/)): election results by electoral
-section, and the polling place of each section. The package caches the
-files locally as Parquet and queries them with DuckDB. Votes by section
-are available from 2008 on, and polling places from 2010 on.
+[TSE](https://dadosabertos.tse.jus.br/)) and caches it locally as
+Parquet, queried with DuckDB. The package reads four datasets.
+
+| Function | Data | Since |
+|----|----|----|
+| [`read_votes()`](https://viniciusoike.github.io/eleicoesbr/reference/read_votes.md) | Votes by electoral section | 2008 |
+| [`read_votes_zone()`](https://viniciusoike.github.io/eleicoesbr/reference/read_votes_zone.md) | Votes by municipality and zone | 1994 |
+| [`read_candidates()`](https://viniciusoike.github.io/eleicoesbr/reference/read_candidates.md) | Candidates, parties and outcomes | 1994 |
+| [`read_polling_places()`](https://viniciusoike.github.io/eleicoesbr/reference/read_polling_places.md) | Polling place of each section, with coordinates | 2010 |
 
 ## Installation
 
@@ -84,13 +89,60 @@ votes |>
 #> 5 AMELIA KERR NOGUEIRA PROFA - EE             -23.7 -46.8  5680
 ```
 
+## Votes by zone and candidates
+
+[`read_votes_zone()`](https://viniciusoike.github.io/eleicoesbr/reference/read_votes_zone.md)
+returns one row per round, municipality, zone, office and candidate for
+every office, president included. It is much smaller than the results by
+section, and enough for most analyses at the municipal level.
+
+``` r
+
+# 2024 mayoral race in São Paulo city, first round
+read_votes_zone(2024, round = 1, code_muni = 3550308) |>
+  filter(ds_cargo == "Prefeito") |>
+  count(nm_urna_candidato, wt = qt_votos_nominais, sort = TRUE) |>
+  head(3)
+#> # A tibble: 3 × 2
+#>   nm_urna_candidato       n
+#>   <chr>               <dbl>
+#> 1 RICARDO NUNES     1801139
+#> 2 GUILHERME BOULOS  1776127
+#> 3 PABLO MARÇAL      1719274
+```
+
+`qt_votos_nominais` includes votes that TSE annulled or that are still
+under appeal (*sub judice*). For valid votes only, use
+`qt_votos_nominais_validos`. `nm_tipo_destinacao_votos` says how TSE
+counted the votes in each row. Some years, such as 2002 to 2014, lack
+these two columns. Totals by zone can differ from totals by section.
+
+[`read_candidates()`](https://viniciusoike.github.io/eleicoesbr/reference/read_candidates.md)
+returns one row per candidate and round, with party, coalition and
+outcome. Join candidates to
+[`read_votes_zone()`](https://viniciusoike.github.io/eleicoesbr/reference/read_votes_zone.md)
+on `sq_candidato` and `nr_turno`.
+
+``` r
+
+read_candidates(2022, uf = "SP") |>
+  filter(ds_cargo == "GOVERNADOR", nr_turno == 2) |>
+  select(nm_urna_candidato, sg_partido, ds_sit_tot_turno)
+#> # A tibble: 2 × 3
+#>   nm_urna_candidato sg_partido   ds_sit_tot_turno
+#>   <chr>             <chr>        <chr>           
+#> 1 FERNANDO HADDAD   PT           NÃO ELEITO      
+#> 2 TARCÍSIO          REPUBLICANOS ELEITO
+```
+
 ## IBGE codes
 
 TSE numbers municipalities with its own codes, while census data and
-maps use IBGE codes. Both read functions add `code_muni`, the IBGE code,
-right after `cd_municipio`, the TSE code, and filter by either one. The
-`municipios` table matches the two. Its column names follow geobr, so
-results join directly to `geobr::read_municipality()`.
+maps use IBGE codes. The vote and polling-place functions add
+`code_muni`, the IBGE code, right after `cd_municipio`, the TSE code,
+and filter by either one. The `municipios` table matches the two. Its
+column names follow geobr, so results join directly to
+`geobr::read_municipality()`.
 
 ``` r
 
@@ -131,10 +183,11 @@ read_votes(2022, uf = "BR", round = 2, lazy = TRUE) |>
 
 ## Cache
 
-The first read of a file downloads the archive from TSE and converts it
-to Parquet. eleicoesbr keeps both, and later reads use the Parquet copy.
-Files live in `tools::R_user_dir("eleicoesbr", "cache")`. To keep them
-elsewhere, such as an external drive, set
-`options(eleicoesbr.cache_dir = "<folder>")`.
+The first read of a file downloads the archive from TSE, converts it to
+Parquet and deletes the archive. Later reads use the Parquet copy. An
+archive you put in the cache folder yourself is also deleted once
+converted, so keep your own copy elsewhere. Files live in
+`tools::R_user_dir("eleicoesbr", "cache")`. To keep them elsewhere, such
+as an external drive, set `options(eleicoesbr.cache_dir = "<folder>")`.
 [`eleicoesbr_cache_clear()`](https://viniciusoike.github.io/eleicoesbr/reference/eleicoesbr_cache_clear.md)
 deletes the files eleicoesbr saved there and keeps everything else.

@@ -40,11 +40,17 @@
 </ul></div>
 <div class="section level3">
 <h3 id="other-changes-development-version">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-development-version"></a></h3>
-<ul><li>Added <code>municipios</code>, TSE’s official table matching TSE and IBGE municipality codes, with geobr column names.</li>
+<ul><li>Added <code><a href="../reference/read_candidates.html">read_candidates()</a></code> to read TSE candidate data, from 1994 on.</li>
+<li>Added <code><a href="../reference/read_votes_zone.html">read_votes_zone()</a></code> to read results by municipality and electoral zone, from 1994 on.</li>
+<li>Added <code>municipios</code>, TSE’s official table matching TSE and IBGE municipality codes, with geobr column names.</li>
 <li>
 <code><a href="../reference/read_votes.html">read_votes()</a></code> and <code><a href="../reference/read_polling_places.html">read_polling_places()</a></code> now return <code>code_muni</code>, the IBGE municipality code, after <code>cd_municipio</code>, and filter by IBGE code with the new <code>code_muni</code> argument.</li>
 <li>
 <code>code_muni_tse</code> now rejects empty vectors and numbers too large to be a code.</li>
+<li>The cache keeps only the Parquet copy of each file and deletes the TSE archive once the conversion succeeds. This includes archives you put in the cache folder yourself, so keep your own copies elsewhere.</li>
+<li>
+<code>read_polling_places(2026)</code> now returns every state. TSE changed the layout of this archive, and 0.1.0 read only its first state. A 2026 file cached by 0.1.0 is detected and built again on the next read.</li>
+<li>A cache folder whose name has wildcards, such as <code>cache[TSE]</code>, no longer reads files from another folder that matches them.</li>
 </ul></div>
 </div>
     <div class="section level2">

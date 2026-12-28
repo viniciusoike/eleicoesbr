@@ -19,3 +19,7 @@ The cache folder, invisibly.
 Files are cached in `tools::R_user_dir("eleicoesbr", "cache")`. Set
 `options(eleicoesbr.cache_dir = "<folder>")` to use another folder, such
 as an external drive.
+
+The cache keeps only Parquet copies. Read functions delete each TSE
+archive (`.zip`) from the folder once its Parquet copy exists, including
+archives you put there yourself, so keep your own copies elsewhere.

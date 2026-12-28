@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Download Brazilian Election Results and Polling Places by Section • eleicoesbr</title>
+<title>Download Brazilian Election Results, Candidates and Polling Places • eleicoesbr</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -17,9 +17,9 @@
 <link href="deps/Lora-0.5.0/font.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Download Brazilian Election Results and Polling Places by Section">
-<meta name="description" content="Download, cache and query section-level election results and polling places published by the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, TSE) at &lt;https://dadosabertos.tse.jus.br/&gt;. Files are cached locally as Parquet and queried with DuckDB, so users can filter whole-state results before loading them into memory.">
-<meta property="og:description" content="Download, cache and query section-level election results and polling places published by the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, TSE) at &lt;https://dadosabertos.tse.jus.br/&gt;. Files are cached locally as Parquet and queried with DuckDB, so users can filter whole-state results before loading them into memory.">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Download Brazilian Election Results, Candidates and Polling Places">
+<meta name="description" content="Download, cache and query election results by section and by zone, candidates and polling places published by the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, TSE) at &lt;https://dadosabertos.tse.jus.br/&gt;. Files are cached locally as Parquet and queried with DuckDB, so users can filter whole-state results before loading them into memory.">
+<meta property="og:description" content="Download, cache and query election results by section and by zone, candidates and polling places published by the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, TSE) at &lt;https://dadosabertos.tse.jus.br/&gt;. Files are cached locally as Parquet and queried with DuckDB, so users can filter whole-state results before loading them into memory.">
 <meta property="og:image" content="https://viniciusoike.github.io/eleicoesbr/logo.png">
 </head>
 <body>
@@ -61,7 +61,41 @@
 </div>
 <!-- badges: start -->
 
-<p>eleicoesbr downloads two datasets from the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, <a href="https://dadosabertos.tse.jus.br/" class="external-link">TSE</a>): election results by electoral section, and the polling place of each section. The package caches the files locally as Parquet and queries them with DuckDB. Votes by section are available from 2008 on, and polling places from 2010 on.</p>
+<p>eleicoesbr downloads election data from the Brazilian Superior Electoral Court (Tribunal Superior Eleitoral, <a href="https://dadosabertos.tse.jus.br/" class="external-link">TSE</a>) and caches it locally as Parquet, queried with DuckDB. The package reads four datasets.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr>
+<th>Function</th>
+<th>Data</th>
+<th>Since</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code><a href="reference/read_votes.html">read_votes()</a></code></td>
+<td>Votes by electoral section</td>
+<td>2008</td>
+</tr>
+<tr>
+<td><code><a href="reference/read_votes_zone.html">read_votes_zone()</a></code></td>
+<td>Votes by municipality and zone</td>
+<td>1994</td>
+</tr>
+<tr>
+<td><code><a href="reference/read_candidates.html">read_candidates()</a></code></td>
+<td>Candidates, parties and outcomes</td>
+<td>1994</td>
+</tr>
+<tr>
+<td><code><a href="reference/read_polling_places.html">read_polling_places()</a></code></td>
+<td>Polling place of each section, with coordinates</td>
+<td>2010</td>
+</tr>
+</tbody>
+</table>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
@@ -127,10 +161,38 @@
 <span><span class="co">#&gt; 5 AMELIA KERR NOGUEIRA PROFA - EE             -23.7 -46.8  5680</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="votes-by-zone-and-candidates">Votes by zone and candidates<a class="anchor" aria-label="anchor" href="#votes-by-zone-and-candidates"></a>
+</h2>
+<p><code><a href="reference/read_votes_zone.html">read_votes_zone()</a></code> returns one row per round, municipality, zone, office and candidate for every office, president included. It is much smaller than the results by section, and enough for most analyses at the municipal level.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># 2024 mayoral race in São Paulo city, first round</span></span>
+<span><span class="fu"><a href="reference/read_votes_zone.html">read_votes_zone</a></span><span class="op">(</span><span class="fl">2024</span>, round <span class="op">=</span> <span class="fl">1</span>, code_muni <span class="op">=</span> <span class="fl">3550308</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">ds_cargo</span> <span class="op">==</span> <span class="st">"Prefeito"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">nm_urna_candidato</span>, wt <span class="op">=</span> <span class="va">qt_votos_nominais</span>, sort <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 3 × 2</span></span>
+<span><span class="co">#&gt;   nm_urna_candidato       n</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;               &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; 1 RICARDO NUNES     1801139</span></span>
+<span><span class="co">#&gt; 2 GUILHERME BOULOS  1776127</span></span>
+<span><span class="co">#&gt; 3 PABLO MARÇAL      1719274</span></span></code></pre></div>
+<p><code>qt_votos_nominais</code> includes votes that TSE annulled or that are still under appeal (<em>sub judice</em>). For valid votes only, use <code>qt_votos_nominais_validos</code>. <code>nm_tipo_destinacao_votos</code> says how TSE counted the votes in each row. Some years, such as 2002 to 2014, lack these two columns. Totals by zone can differ from totals by section.</p>
+<p><code><a href="reference/read_candidates.html">read_candidates()</a></code> returns one row per candidate and round, with party, coalition and outcome. Join candidates to <code><a href="reference/read_votes_zone.html">read_votes_zone()</a></code> on <code>sq_candidato</code> and <code>nr_turno</code>.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/read_candidates.html">read_candidates</a></span><span class="op">(</span><span class="fl">2022</span>, uf <span class="op">=</span> <span class="st">"SP"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">ds_cargo</span> <span class="op">==</span> <span class="st">"GOVERNADOR"</span>, <span class="va">nr_turno</span> <span class="op">==</span> <span class="fl">2</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">nm_urna_candidato</span>, <span class="va">sg_partido</span>, <span class="va">ds_sit_tot_turno</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 2 × 3</span></span>
+<span><span class="co">#&gt;   nm_urna_candidato sg_partido   ds_sit_tot_turno</span></span>
+<span><span class="co">#&gt;   &lt;chr&gt;             &lt;chr&gt;        &lt;chr&gt;           </span></span>
+<span><span class="co">#&gt; 1 FERNANDO HADDAD   PT           NÃO ELEITO      </span></span>
+<span><span class="co">#&gt; 2 TARCÍSIO          REPUBLICANOS ELEITO</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="ibge-codes">IBGE codes<a class="anchor" aria-label="anchor" href="#ibge-codes"></a>
 </h2>
-<p>TSE numbers municipalities with its own codes, while census data and maps use IBGE codes. Both read functions add <code>code_muni</code>, the IBGE code, right after <code>cd_municipio</code>, the TSE code, and filter by either one. The <code>municipios</code> table matches the two. Its column names follow geobr, so results join directly to <code>geobr::read_municipality()</code>.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<p>TSE numbers municipalities with its own codes, while census data and maps use IBGE codes. The vote and polling-place functions add <code>code_muni</code>, the IBGE code, right after <code>cd_municipio</code>, the TSE code, and filter by either one. The <code>municipios</code> table matches the two. Its column names follow geobr, so results join directly to <code>geobr::read_municipality()</code>.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/read_votes.html">read_votes</a></span><span class="op">(</span><span class="fl">2022</span>, uf <span class="op">=</span> <span class="st">"BR"</span>, round <span class="op">=</span> <span class="fl">2</span>, code_muni <span class="op">=</span> <span class="fl">3550308</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">cd_municipio</span>, <span class="va">code_muni</span>, <span class="va">nm_municipio</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 3</span></span>
@@ -143,7 +205,7 @@
 <h2 id="large-files">Large files<a class="anchor" aria-label="anchor" href="#large-files"></a>
 </h2>
 <p>The larger files hold tens of millions of rows. With <code>lazy = TRUE</code>, the read functions return a lazy DuckDB table. Filter and aggregate it, then <code><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect()</a></code> the result.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/read_votes.html">read_votes</a></span><span class="op">(</span><span class="fl">2022</span>, uf <span class="op">=</span> <span class="st">"BR"</span>, round <span class="op">=</span> <span class="fl">2</span>, lazy <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">nm_votavel</span> <span class="op">==</span> <span class="st">"LUIZ INÁCIO LULA DA SILVA"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>lula <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">qt_votos</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">sg_uf</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -162,7 +224,7 @@
 <div class="section level2">
 <h2 id="cache">Cache<a class="anchor" aria-label="anchor" href="#cache"></a>
 </h2>
-<p>The first read of a file downloads the archive from TSE and converts it to Parquet. eleicoesbr keeps both, and later reads use the Parquet copy. Files live in <code>tools::R_user_dir("eleicoesbr", "cache")</code>. To keep them elsewhere, such as an external drive, set <code>options(eleicoesbr.cache_dir = "&lt;folder&gt;")</code>. <code><a href="reference/eleicoesbr_cache_clear.html">eleicoesbr_cache_clear()</a></code> deletes the files eleicoesbr saved there and keeps everything else.</p>
+<p>The first read of a file downloads the archive from TSE, converts it to Parquet and deletes the archive. Later reads use the Parquet copy. An archive you put in the cache folder yourself is also deleted once converted, so keep your own copy elsewhere. Files live in <code>tools::R_user_dir("eleicoesbr", "cache")</code>. To keep them elsewhere, such as an external drive, set <code>options(eleicoesbr.cache_dir = "&lt;folder&gt;")</code>. <code><a href="reference/eleicoesbr_cache_clear.html">eleicoesbr_cache_clear()</a></code> deletes the files eleicoesbr saved there and keeps everything else.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
