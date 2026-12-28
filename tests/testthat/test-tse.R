@@ -21,6 +21,127 @@ test_that("tse_parquet() converts a cached zip without downloading", {
   expect_match(path, "votacao_secao_2022_BR\\.parquet$")
 })
 
+test_that("tse_parquet() deletes the zip once the Parquet file exists", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  tse_parquet("votes", 2022, "BR")
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.parquet")
+})
+
+test_that("deleting the archive takes the cache path literally", {
+  dir <- local_cache()
+  quirky <- file.path(dir, "cache[TSE]")
+  sibling <- file.path(dir, "cacheT")
+  dir.create(quirky)
+  dir.create(sibling)
+  # A glob would read "cache[TSE]" as "cacheT", "cacheS" or "cacheE".
+  bystander <- file.path(sibling, "votacao_secao_2022_BR.zip")
+  file.create(bystander)
+  withr::local_options(eleicoesbr.cache_dir = quirky)
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  read_votes(2022, uf = "BR")
+  expect_true(file.exists(bystander))
+  expect_equal(list.files(quirky), "votacao_secao_2022_BR.parquet")
+})
+
+test_that("readers take the cache path literally", {
+  root <- withr::local_tempdir()
+  # Each name is a wildcard pattern or a Hive partition for DuckDB. The
+  # sibling is what the pattern would match.
+  folders <- c("cache[TSE]" = "cacheT", "[!a]b" = "cb", "ano=2022" = "outro")
+  if (.Platform$OS.type != "windows") {
+    folders <- c(folders, "dados*" = "dados1", "tse?" = "tse1")
+  }
+  sibling_votes <- sub(";(120|100|130|105|90|7);", ";999;", fixture_votes)
+  for (i in seq_along(folders)) {
+    cache <- file.path(root, names(folders)[[i]])
+    sibling <- file.path(root, folders[[i]])
+    dir.create(cache)
+    dir.create(sibling)
+
+    withr::local_options(eleicoesbr.cache_dir = sibling)
+    write_fixture_zip(sibling_votes, "votes", 2022, "BR")
+    expect_true(all(read_votes(2022, uf = "BR")$qt_votos == 999))
+
+    withr::local_options(eleicoesbr.cache_dir = cache)
+    write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+    converted <- read_votes(2022, uf = "BR")
+    expect_equal(sum(converted$qt_votos), 552, info = cache)
+    expect_false("ano" %in% names(converted))
+    # And again, now from the cached Parquet file
+    expect_equal(read_votes(2022, uf = "BR"), converted, info = cache)
+  }
+})
+
+test_that("conversion takes the temporary folder literally", {
+  local_cache()
+  root <- withr::local_tempdir()
+  extracted <- file.path(root, "tmp[TSE]")
+  sibling <- file.path(root, "tmpT")
+  dir.create(extracted)
+  dir.create(sibling)
+  other <- c("NR_TURNO;CD_MUNICIPIO", "1;71072")
+  writeLines(other, file.path(sibling, "votacao_secao_2022_BR.csv"))
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  local_mocked_bindings(
+    local_tempdir = function(...) extracted,
+    .package = "withr"
+  )
+  expect_equal(nrow(read_votes(2022, uf = "BR")), 6)
+})
+
+test_that("tse_parquet() deletes an archive left next to its Parquet file", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  tse_parquet("votes", 2022, "BR")
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  tse_parquet("votes", 2022, "BR")
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.parquet")
+})
+
+test_that("a reader whose archive another reader converted gets that Parquet", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  convert <- csv_to_parquet
+  local_mocked_bindings(
+    csv_to_parquet = function(zip, parquet, ...) {
+      # Another reader converts the archive, publishes it and deletes the zip
+      # before this one gets to open it.
+      convert(zip, cache_path("votes", 2022, "BR", ext = "parquet"), ...)
+      file.remove(zip)
+      stop("cannot open zip file")
+    }
+  )
+  votes <- read_votes(2022, uf = "BR")
+  expect_equal(nrow(votes), 6)
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.parquet")
+})
+
+test_that("a reader whose download fails gets a Parquet another reader published", {
+  local_cache()
+  zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  staged <- withr::local_tempfile(fileext = ".parquet")
+  csv_to_parquet(zip, staged)
+  file.remove(zip)
+  parquet <- cache_path("votes", 2022, "BR", ext = "parquet")
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) {
+      # Another reader publishes the Parquet file while this one is offline.
+      file.copy(staged, parquet)
+      stop("could not resolve host")
+    }
+  )
+  votes <- read_votes(2022, uf = "BR")
+  expect_equal(nrow(votes), 6)
+})
+
+test_that("an archive that cannot be deleted raises a warning", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  local_mocked_bindings(delete_file = function(path) invisible(FALSE))
+  expect_warning(tse_parquet("votes", 2022, "BR"), "votacao_secao_2022_BR.zip")
+})
+
 test_that("tse_parquet() reuses an existing parquet file", {
   local_cache()
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")
