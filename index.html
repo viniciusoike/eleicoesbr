@@ -30,7 +30,7 @@
 
     <a class="navbar-brand me-2" href="index.html">eleicoesbr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -127,10 +127,23 @@
 <span><span class="co">#&gt; 5 AMELIA KERR NOGUEIRA PROFA - EE             -23.7 -46.8  5680</span></span></code></pre></div>
 </div>
 <div class="section level2">
+<h2 id="ibge-codes">IBGE codes<a class="anchor" aria-label="anchor" href="#ibge-codes"></a>
+</h2>
+<p>TSE numbers municipalities with its own codes, while census data and maps use IBGE codes. Both read functions add <code>code_muni</code>, the IBGE code, right after <code>cd_municipio</code>, the TSE code, and filter by either one. The <code>municipios</code> table matches the two. Its column names follow geobr, so results join directly to <code>geobr::read_municipality()</code>.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/read_votes.html">read_votes</a></span><span class="op">(</span><span class="fl">2022</span>, uf <span class="op">=</span> <span class="st">"BR"</span>, round <span class="op">=</span> <span class="fl">2</span>, code_muni <span class="op">=</span> <span class="fl">3550308</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">cd_municipio</span>, <span class="va">code_muni</span>, <span class="va">nm_municipio</span><span class="op">)</span></span>
+<span><span class="co">#&gt; # A tibble: 1 × 3</span></span>
+<span><span class="co">#&gt;   cd_municipio code_muni nm_municipio</span></span>
+<span><span class="co">#&gt;          &lt;int&gt;     &lt;int&gt; &lt;chr&gt;       </span></span>
+<span><span class="co">#&gt; 1        71072   3550308 SÃO PAULO</span></span></code></pre></div>
+<p>Sections abroad have no IBGE code, so <code>code_muni</code> is <code>NA</code> for them.</p>
+</div>
+<div class="section level2">
 <h2 id="large-files">Large files<a class="anchor" aria-label="anchor" href="#large-files"></a>
 </h2>
 <p>The larger files hold tens of millions of rows. With <code>lazy = TRUE</code>, the read functions return a lazy DuckDB table. Filter and aggregate it, then <code><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect()</a></code> the result.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/read_votes.html">read_votes</a></span><span class="op">(</span><span class="fl">2022</span>, uf <span class="op">=</span> <span class="st">"BR"</span>, round <span class="op">=</span> <span class="fl">2</span>, lazy <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">nm_votavel</span> <span class="op">==</span> <span class="st">"LUIZ INÁCIO LULA DA SILVA"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>lula <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">qt_votos</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">sg_uf</span><span class="op">)</span> <span class="op">|&gt;</span></span>

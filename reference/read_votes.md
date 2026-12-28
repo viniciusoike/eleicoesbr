@@ -6,7 +6,14 @@ use, caches them as Parquet, and returns the requested rows.
 ## Usage
 
 ``` r
-read_votes(year, uf, round = NULL, code_muni_tse = NULL, lazy = FALSE)
+read_votes(
+  year,
+  uf,
+  round = NULL,
+  code_muni_tse = NULL,
+  code_muni = NULL,
+  lazy = FALSE
+)
 ```
 
 ## Arguments
@@ -29,6 +36,11 @@ read_votes(year, uf, round = NULL, code_muni_tse = NULL, lazy = FALSE)
   TSE municipality codes to keep. `NULL`, the default, keeps all. TSE
   codes differ from IBGE codes. São Paulo, for example, is `71072`.
 
+- code_muni:
+
+  IBGE municipality codes to keep, with 7 digits, as in geobr. São Paulo
+  is `3550308`. Use either `code_muni` or `code_muni_tse`.
+
 - lazy:
 
   If `TRUE`, return a lazy DuckDB table to filter further and
@@ -39,7 +51,10 @@ read_votes(year, uf, round = NULL, code_muni_tse = NULL, lazy = FALSE)
 ## Value
 
 A tibble, or a lazy table when `lazy = TRUE`. Column names are the TSE
-names in lowercase.
+names in lowercase, so `cd_municipio` holds the TSE municipality code.
+`code_muni`, right after it, holds the IBGE code from
+[municipios](https://viniciusoike.github.io/eleicoesbr/reference/municipios.md).
+It is `NA` for sections abroad.
 
 ## Details
 
@@ -52,5 +67,8 @@ TSE publishes presidential votes in a separate national file, read with
 if (FALSE) { # \dontrun{
 # 2022 presidential runoff in São Paulo city
 read_votes(2022, uf = "BR", round = 2, code_muni_tse = 71072)
+
+# The same, with the IBGE code
+read_votes(2022, uf = "BR", round = 2, code_muni = 3550308)
 } # }
 ```

@@ -9,7 +9,7 @@ caches them as Parquet, and returns the requested rows."><meta property="og:imag
 
     <a class="navbar-brand me-2" href="../index.html">eleicoesbr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,14 @@ caches them as Parquet, and returns the requested rows.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">read_votes</span><span class="op">(</span><span class="va">year</span>, <span class="va">uf</span>, round <span class="op">=</span> <span class="cn">NULL</span>, code_muni_tse <span class="op">=</span> <span class="cn">NULL</span>, lazy <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">read_votes</span><span class="op">(</span></span>
+<span>  <span class="va">year</span>,</span>
+<span>  <span class="va">uf</span>,</span>
+<span>  round <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  code_muni_tse <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  code_muni <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  lazy <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -67,6 +74,12 @@ keeps all. TSE codes differ from IBGE codes. São Paulo, for example, is
 <code>71072</code>.</p></dd>
 
 
+<dt id="arg-code-muni">code_muni<a class="anchor" aria-label="anchor" href="#arg-code-muni"></a></dt>
+<dd><p>IBGE municipality codes to keep, with 7 digits, as in
+geobr. São Paulo is <code>3550308</code>. Use either <code>code_muni</code> or
+<code>code_muni_tse</code>.</p></dd>
+
+
 <dt id="arg-lazy">lazy<a class="anchor" aria-label="anchor" href="#arg-lazy"></a></dt>
 <dd><p>If <code>TRUE</code>, return a lazy DuckDB table to filter further and
 <code><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">dplyr::collect()</a></code> yourself. Useful for large files, which can hold tens
@@ -76,7 +89,9 @@ of millions of rows.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A tibble, or a lazy table when <code>lazy = TRUE</code>. Column names are the
-TSE names in lowercase.</p>
+TSE names in lowercase, so <code>cd_municipio</code> holds the TSE municipality
+code. <code>code_muni</code>, right after it, holds the IBGE code from
+<a href="municipios.html">municipios</a>. It is <code>NA</code> for sections abroad.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -89,6 +104,9 @@ TSE names in lowercase.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
 <span class="r-in"><span><span class="co"># 2022 presidential runoff in São Paulo city</span></span></span>
 <span class="r-in"><span><span class="fu">read_votes</span><span class="op">(</span><span class="fl">2022</span>, uf <span class="op">=</span> <span class="st">"BR"</span>, round <span class="op">=</span> <span class="fl">2</span>, code_muni_tse <span class="op">=</span> <span class="fl">71072</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The same, with the IBGE code</span></span></span>
+<span class="r-in"><span><span class="fu">read_votes</span><span class="op">(</span><span class="fl">2022</span>, uf <span class="op">=</span> <span class="st">"BR"</span>, round <span class="op">=</span> <span class="fl">2</span>, code_muni <span class="op">=</span> <span class="fl">3550308</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

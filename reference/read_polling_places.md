@@ -8,7 +8,13 @@ place.
 ## Usage
 
 ``` r
-read_polling_places(year, round = NULL, code_muni_tse = NULL, lazy = FALSE)
+read_polling_places(
+  year,
+  round = NULL,
+  code_muni_tse = NULL,
+  code_muni = NULL,
+  lazy = FALSE
+)
 ```
 
 ## Arguments
@@ -26,6 +32,11 @@ read_polling_places(year, round = NULL, code_muni_tse = NULL, lazy = FALSE)
   TSE municipality codes to keep. `NULL`, the default, keeps all. TSE
   codes differ from IBGE codes. São Paulo, for example, is `71072`.
 
+- code_muni:
+
+  IBGE municipality codes to keep, with 7 digits, as in geobr. São Paulo
+  is `3550308`. Use either `code_muni` or `code_muni_tse`.
+
 - lazy:
 
   If `TRUE`, return a lazy DuckDB table to filter further and
@@ -36,7 +47,10 @@ read_polling_places(year, round = NULL, code_muni_tse = NULL, lazy = FALSE)
 ## Value
 
 A tibble, or a lazy table when `lazy = TRUE`. Column names are the TSE
-names in lowercase, plus numeric `lat` and `lon`.
+names in lowercase, plus `code_muni`, the IBGE code from
+[municipios](https://viniciusoike.github.io/eleicoesbr/reference/municipios.md),
+and numeric `lat` and `lon`. `cd_municipio` holds the TSE municipality
+code.
 
 ## Details
 
