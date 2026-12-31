@@ -23,3 +23,9 @@ The cache keeps only Parquet copies. Read functions delete each TSE archive
 (\code{.zip}) from the folder once its Parquet copy exists, including archives
 you put there yourself, so keep your own copies elsewhere.
 }
+\examples{
+# Use a temporary cache, so this keeps your own files
+old <- options(eleicoesbr.cache_dir = file.path(tempdir(), "cache"))
+eleicoesbr_cache_clear()
+options(old)
+}

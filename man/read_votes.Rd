@@ -48,11 +48,21 @@ TSE publishes presidential votes in a separate national file, read with
 \code{uf = "BR"}. State files hold every other office.
 }
 \examples{
-\dontrun{
-# 2022 presidential runoff in São Paulo city
-read_votes(2022, uf = "BR", round = 2, code_muni_tse = 71072)
+# Real TSE files, cut to two small municipalities, so this runs offline
+cache <- file.path(tempdir(), "extdata")
+file.copy(system.file("extdata", package = "eleicoesbr"), tempdir(), recursive = TRUE)
+old <- options(eleicoesbr.cache_dir = cache)
 
-# The same, with the IBGE code
+# 2022 presidential runoff in Borá (SP)
+read_votes(2022, uf = "BR", round = 2, code_muni = 3507209)
+
+# The same, with the TSE code
+read_votes(2022, uf = "BR", round = 2, code_muni_tse = 62430)
+
+options(old)
+
+\dontrun{
+# São Paulo city, from the full file (a 270 MB download)
 read_votes(2022, uf = "BR", round = 2, code_muni = 3550308)
 }
 }

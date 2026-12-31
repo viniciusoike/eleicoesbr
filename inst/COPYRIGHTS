@@ -1,0 +1,13 @@
+The package code is under the MIT license (see LICENSE).
+
+The data below come from the Brazilian Superior Electoral Court (Tribunal
+Superior Eleitoral, TSE), <https://dadosabertos.tse.jus.br/>, which publishes
+them under the Creative Commons Attribution license (CC BY).
+
+data/municipios.rda
+  Municipality codes from TSE and IBGE. Columns were selected and renamed.
+
+extdata/*.zip
+  Results, candidates and polling places of the 2022 elections, cut to two
+  municipalities and to the offices of president and governor. CPF and voter
+  ID numbers of candidates were replaced by -4.

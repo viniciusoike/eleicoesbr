@@ -73,6 +73,11 @@ cache_files <- function(dir) {
 #'
 #' @return The cache folder, invisibly.
 #' @export
+#' @examples
+#' # Use a temporary cache, so this keeps your own files
+#' old <- options(eleicoesbr.cache_dir = file.path(tempdir(), "cache"))
+#' eleicoesbr_cache_clear()
+#' options(old)
 eleicoesbr_cache_clear <- function() {
   dir <- cache_dir()
   files <- cache_files(dir)

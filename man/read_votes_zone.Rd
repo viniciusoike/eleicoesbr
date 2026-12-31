@@ -68,8 +68,19 @@ year) in numeric columns, such as \code{nr_zona} in early years, and with
 \verb{#NULO} or \verb{#NE} in text columns.
 }
 \examples{
+# Real TSE files, cut to two small municipalities, so this runs offline
+cache <- file.path(tempdir(), "extdata")
+file.copy(system.file("extdata", package = "eleicoesbr"), tempdir(), recursive = TRUE)
+old <- options(eleicoesbr.cache_dir = cache)
+
+# 2022 presidential runoff by zone in Borá (SP)
+read_votes_zone(2022, round = 2, code_muni = 3507209) |>
+  dplyr::filter(ds_cargo == "Presidente")
+
+options(old)
+
 \dontrun{
-# 2022 presidential runoff by zone in São Paulo city
+# São Paulo city, from the full file (a 580 MB download)
 read_votes_zone(2022, round = 2, code_muni = 3550308) |>
   dplyr::filter(ds_cargo == "Presidente")
 }
