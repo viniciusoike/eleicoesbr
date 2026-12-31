@@ -166,3 +166,60 @@ test_that("read_votes() adds IBGE codes after the connection is replaced", {
   votes <- read_votes(2022, uf = "BR", code_muni_tse = 60011)
   expect_equal(votes$code_muni, 3304557L)
 })
+
+# The national file has only "F" (federal) in TP_ABRANGENCIA, which DuckDB
+# takes for false.
+fixture_flags <- c(
+  '"NR_TURNO";"SG_UF";"CD_MUNICIPIO";"TP_ABRANGENCIA";"ST_TESTE";"QT_VOTOS"',
+  '1;"SP";71072;"F";"N";120',
+  '2;"SP";71072;"F";"N";130'
+)
+
+# A file as eleicoesbr 0.1.0 cached it, with "F" saved as FALSE.
+write_logical_votes <- function() {
+  parquet <- cache_path("votes", 2022, "BR", ext = "parquet")
+  sql <- sprintf(
+    "COPY (SELECT 1 AS nr_turno, 71072 AS cd_municipio,
+       false AS tp_abrangencia) TO '%s' (FORMAT parquet)",
+    parquet
+  )
+  DBI::dbExecute(duckdb_con(), sql)
+  return(parquet)
+}
+
+test_that("read_votes() keeps columns that hold only F or N as text", {
+  local_cache()
+  write_fixture_zip(fixture_flags, "votes", 2022, "BR")
+  votes <- read_votes(2022, uf = "BR")
+  expect_equal(votes$tp_abrangencia, c("F", "F"))
+  expect_equal(votes$st_teste, c("N", "N"))
+  expect_setequal(votes$qt_votos, c(120, 130))
+})
+
+test_that("a cached file with text saved as TRUE or FALSE is rebuilt", {
+  local_cache()
+  write_logical_votes()
+  archive <- withr::local_tempfile(fileext = ".zip")
+  file.rename(write_fixture_zip(fixture_flags, "votes", 2022, "BR"), archive)
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) file.copy(archive, destfile)
+  )
+  expect_message(votes <- read_votes(2022, uf = "BR"), "TRUE or FALSE")
+  expect_equal(votes$tp_abrangencia, c("F", "F"))
+  expect_no_message(again <- read_votes(2022, uf = "BR"))
+  expect_equal(again, votes)
+})
+
+test_that("a file with text saved as TRUE or FALSE is not returned offline", {
+  local_cache()
+  write_logical_votes()
+  local_mocked_bindings(
+    download_file = function(url, destfile, ...) stop("could not resolve host")
+  )
+  for (attempt in 1:2) {
+    expect_error(
+      read_votes(2022, uf = "BR"),
+      class = "eleicoesbr_error_download"
+    )
+  }
+})
