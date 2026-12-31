@@ -52,6 +52,8 @@ test_that("sample votes by section add up to sample votes by zone", {
     wt = qt_votos_nominais
   )
   expect_equal(by_section, by_zone)
+  # Serra da Saudade (13, 22), then Borá (13, 22)
+  expect_equal(by_section$n, c(378, 441, 330, 460))
 })
 
 test_that("sample candidates match the sample votes by zone", {
@@ -59,6 +61,7 @@ test_that("sample candidates match the sample votes by zone", {
   candidates <- suppressMessages(read_candidates(2022))
   zones <- suppressMessages(read_votes_zone(2022))
 
+  expect_gt(nrow(zones), 0)
   unmatched <- dplyr::anti_join(
     zones,
     candidates,
@@ -70,6 +73,7 @@ test_that("sample candidates match the sample votes by zone", {
 test_that("the sample leaves out candidates' personal documents", {
   local_sample_cache()
   candidates <- suppressMessages(read_candidates(2022))
+  expect_gt(nrow(candidates), 0)
   expect_true(all(candidates$nr_cpf_candidato == -4))
   expect_true(all(candidates$nr_titulo_eleitoral_candidato == -4))
   expect_true(all(candidates$ds_email == "NÃO DIVULGÁVEL"))

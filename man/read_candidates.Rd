@@ -44,4 +44,5 @@ read_candidates(2022, uf = "SP") |>
   dplyr::filter(ds_cargo == "GOVERNADOR")
 
 options(old)
+unlink(cache, recursive = TRUE)
 }

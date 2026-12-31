@@ -25,6 +25,7 @@
 #' read_polling_places(2022, round = 2, code_muni = 3507209)
 #'
 #' options(old)
+#' unlink(cache, recursive = TRUE)
 #'
 #' \dontrun{
 #' # São Paulo city, from the full file (a 24 MB download)

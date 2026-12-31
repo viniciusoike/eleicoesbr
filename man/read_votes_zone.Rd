@@ -78,6 +78,7 @@ read_votes_zone(2022, round = 2, code_muni = 3507209) |>
   dplyr::filter(ds_cargo == "Presidente")
 
 options(old)
+unlink(cache, recursive = TRUE)
 
 \dontrun{
 # São Paulo city, from the full file (a 580 MB download)

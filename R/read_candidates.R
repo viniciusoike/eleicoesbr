@@ -30,6 +30,7 @@
 #'   dplyr::filter(ds_cargo == "GOVERNADOR")
 #'
 #' options(old)
+#' unlink(cache, recursive = TRUE)
 read_candidates <- function(year, uf = NULL, lazy = FALSE) {
   check_year(year, "candidates")
   if (!is.null(uf)) {

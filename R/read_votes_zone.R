@@ -47,6 +47,7 @@
 #'   dplyr::filter(ds_cargo == "Presidente")
 #'
 #' options(old)
+#' unlink(cache, recursive = TRUE)
 #'
 #' \dontrun{
 #' # São Paulo city, from the full file (a 580 MB download)

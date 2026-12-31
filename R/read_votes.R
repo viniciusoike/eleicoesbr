@@ -38,6 +38,7 @@
 #' read_votes(2022, uf = "BR", round = 2, code_muni_tse = 62430)
 #'
 #' options(old)
+#' unlink(cache, recursive = TRUE)
 #'
 #' \dontrun{
 #' # São Paulo city, from the full file (a 270 MB download)
