@@ -353,3 +353,18 @@ test_that("repair_latin1() gives the same result for any chunk size", {
     expect_equal(readBin(path, "raw", n = 100), fixed)
   }
 })
+
+test_that("an encoding error is reported when the file cannot be repaired", {
+  dir <- local_cache()
+  csv <- withr::local_tempdir()
+  name <- "consulta_cand_2008_BRASIL.csv"
+  row <- c(charToRaw('1;"PB";1;"S'), as.raw(c(0xc3, 0x83)), charToRaw('O"\n'))
+  header <- charToRaw('"NR_TURNO";"SG_UF";"SQ_CANDIDATO";"NM_UE"\n')
+  writeBin(c(header, row), file.path(csv, name))
+  zip_path <- cache_path("candidates", 2008, ext = "zip")
+  withr::with_dir(csv, utils::zip(zip_path, name, flags = "-q"))
+  # Another program holds the CSV, so it cannot be replaced.
+  local_mocked_bindings(replace_file = function(from, to) FALSE)
+  expect_error(read_candidates(2008), "latin-1")
+  expect_equal(list.files(dir), "consulta_cand_2008.zip")
+})

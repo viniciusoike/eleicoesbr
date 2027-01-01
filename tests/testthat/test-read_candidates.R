@@ -77,14 +77,20 @@ test_that("read_candidates() returns birth dates as dates in every year", {
   local_cache()
   header <- '"NR_TURNO";"SG_UF";"SQ_CANDIDATO";"DT_NASCIMENTO"'
   # Early files hold dates that do not exist, and -1 for missing ones.
-  early <- c('1;"SP";1;"27/10/1945"', '1;"SP";2;"29/02/1961"', '1;"SP";3;"-1"')
+  # Some dates have stray spaces.
+  early <- c(
+    '1;"SP";1;"27/10/1945"',
+    '1;"SP";2;"29/02/1961"',
+    '1;"SP";3;"-1"',
+    '1;"SP";5;"27/4 /1940"'
+  )
   write_fixture_zip(c(header, early), "candidates", 2002)
   write_fixture_zip(c(header, '1;"SP";4;"19/06/1975"'), "candidates", 2022)
   cands <- dplyr::bind_rows(read_candidates(2002), read_candidates(2022))
   cands <- dplyr::arrange(cands, .data$sq_candidato)
   expect_equal(
     cands$dt_nascimento,
-    as.Date(c("1945-10-27", NA, NA, "1975-06-19"))
+    as.Date(c("1945-10-27", NA, NA, "1975-06-19", "1940-04-27"))
   )
 })
 
@@ -100,7 +106,8 @@ test_that("read_candidates() reads Latin-1 files with some UTF-8 text", {
       charToRaw('O MAMEDE"\n')
     ),
     c(charToRaw('1;"SP";2;"S'), as.raw(0xc3), charToRaw('O PAULO"\n')),
-    c(charToRaw('1;"RJ";3;"F'), as.raw(c(0xc1, 0x81)), charToRaw('TIMA"\n'))
+    c(charToRaw('1;"RJ";3;"F'), as.raw(c(0xc1, 0x81)), charToRaw('TIMA"\n')),
+    c(charToRaw('1;"SP";4;"Avar'), as.raw(c(0xc3, 0xa9)), charToRaw('"\n'))
   )
   tmp <- withr::local_tempdir()
   name <- "consulta_cand_2008_BRASIL.csv"
@@ -110,6 +117,6 @@ test_that("read_candidates() reads Latin-1 files with some UTF-8 text", {
   cands <- dplyr::arrange(read_candidates(2008), .data$sq_candidato)
   expect_equal(
     cands$nm_municipio_nascimento,
-    c("SÃO MAMEDE", "SÃO PAULO", "FÁTIMA")
+    c("SÃO MAMEDE", "SÃO PAULO", "FÁTIMA", "Avaré")
   )
 })

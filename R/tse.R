@@ -431,10 +431,11 @@ write_parquet <- function(path, parquet) {
   dates <- intersect(tse_date_columns, columns)
   as_text <- intersect(c(tse_text_columns, dates), columns)
 
-  # Dates that do not exist, such as 29/02/1961, become missing.
+  # Dates that do not exist, such as 29/02/1961, become missing. Some valid
+  # ones have spaces, such as "27/4 /1940".
   replace <- if (length(dates) > 0) {
     parsed <- sprintf(
-      "CAST(try_strptime(%1$s, '%%d/%%m/%%Y') AS DATE) AS %1$s",
+      "CAST(try_strptime(replace(%1$s, ' ', ''), '%%d/%%m/%%Y') AS DATE) AS %1$s",
       dates
     )
     paste0("REPLACE (", paste(parsed, collapse = ", "), ")")
@@ -472,10 +473,11 @@ csv_sql <- function(con, path, as_text = character()) {
 #' Repair text in a Latin-1 file that is not Latin-1
 #'
 #' Some TSE files have a few cells in UTF-8, such as birthplaces in the 2008
-#' candidates. In UTF-8 an accented capital letter is the byte C3 and one from
-#' 80 to 9F, which Latin-1 reserves for control characters. This rewrites each
-#' pair as the Latin-1 letter and drops other bytes in that range. It reads the
-#' file in chunks, since the larger ones take several GB.
+#' candidates. DuckDB rejects the bytes 80 to 9F, which Latin-1 reserves for
+#' control characters. In UTF-8 a Portuguese accented letter is the byte C3 and
+#' one from 80 to BF. This rewrites each pair as the Latin-1 letter and drops
+#' other control characters. It reads the file in chunks, since the larger ones
+#' take several GB.
 #'
 #' @return `TRUE` if the file had such bytes and was rewritten.
 #' @noRd
@@ -483,10 +485,14 @@ repair_latin1 <- function(path, chunk_size = 64 * 1024^2) {
   repaired <- paste0(path, ".repaired")
   withr::defer(delete_file(repaired))
   found <- write_latin1(path, repaired, chunk_size)
-  if (found) {
-    file.rename(repaired, path)
-  }
-  return(found)
+  return(found && replace_file(repaired, path))
+}
+
+#' Thin wrapper so tests can make it fail
+#' @return `TRUE` if it replaced the file.
+#' @noRd
+replace_file <- function(from, to) {
+  return(suppressWarnings(file.rename(from, to)))
 }
 
 #' Copy a file, rewriting the bytes that are not Latin-1
@@ -511,13 +517,14 @@ write_latin1 <- function(from, to, chunk_size) {
       held <- lead
       bytes <- bytes[-length(bytes)]
     }
-    control <- which(bytes >= as.raw(0x80) & bytes <= as.raw(0x9f))
-    if (length(control) > 0) {
+    control <- bytes >= as.raw(0x80) & bytes <= as.raw(0x9f)
+    follows <- bytes >= as.raw(0x80) & bytes <= as.raw(0xbf)
+    paired <- which(follows & c(FALSE, bytes[-length(bytes)] == lead))
+    dropped <- union(which(control), paired)
+    if (length(dropped) > 0) {
       found <- TRUE
-      paired <- control[control > 1]
-      paired <- paired[bytes[paired - 1] == lead]
       bytes[paired - 1] <- as.raw(as.integer(bytes[paired]) + 0x40)
-      bytes <- bytes[-control]
+      bytes <- bytes[-dropped]
     }
     writeBin(bytes, output)
     if (last) {
