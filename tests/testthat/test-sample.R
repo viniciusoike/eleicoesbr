@@ -62,12 +62,15 @@ test_that("sample candidates match the sample votes by zone", {
   zones <- suppressMessages(read_votes_zone(2022))
 
   expect_gt(nrow(zones), 0)
-  unmatched <- dplyr::anti_join(
+  # The key documented in ?read_candidates
+  joined <- dplyr::inner_join(
     zones,
     candidates,
-    by = c("sq_candidato", "nr_turno")
+    by = c("cd_eleicao", "sg_ue", "sq_candidato", "nr_turno"),
+    relationship = "many-to-one"
   )
-  expect_equal(nrow(unmatched), 0)
+  expect_equal(nrow(joined), nrow(zones))
+  expect_equal(joined$nr_candidato.x, joined$nr_candidato.y)
 })
 
 test_that("the sample leaves out candidates' personal documents", {

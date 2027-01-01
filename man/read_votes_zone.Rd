@@ -56,7 +56,8 @@ that TSE annulled or that are still under appeal (\emph{sub judice}).
 \code{nm_tipo_destinacao_votos} says how TSE counted the votes in each row, such
 as \code{"Válido"}, \code{"Anulado"}, \code{"Anulado sub judice"} or \code{"Válido (legenda)"},
 for votes that went to the party. TSE leaves the last two columns out of
-some years, such as 2002 to 2014.
+some years, such as 2002 to 2014. In 1998 and 2000, \code{qt_votos_nominais} is
+zero, and the votes are in \code{qt_votos_nominais_validos}.
 
 Totals by zone can differ from totals by section in \code{\link[=read_votes]{read_votes()}}. The
 section files also hold blank, null and party votes, and may report annulled

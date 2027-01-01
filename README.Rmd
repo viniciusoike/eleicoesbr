@@ -94,9 +94,9 @@ read_votes_zone(2024, round = 1, code_muni = 3550308) |>
   head(3)
 ```
 
-`qt_votos_nominais` includes votes that TSE annulled or that are still under appeal (*sub judice*). For valid votes only, use `qt_votos_nominais_validos`. `nm_tipo_destinacao_votos` says how TSE counted the votes in each row. Some years, such as 2002 to 2014, lack these two columns. Totals by zone can differ from totals by section.
+`qt_votos_nominais` includes votes that TSE annulled or that are still under appeal (*sub judice*). For valid votes only, use `qt_votos_nominais_validos`. `nm_tipo_destinacao_votos` says how TSE counted the votes in each row. Some years, such as 2002 to 2014, lack these two columns. In 1998 and 2000, `qt_votos_nominais` is zero, and the votes are in `qt_votos_nominais_validos`. Totals by zone can differ from totals by section.
 
-`read_candidates()` returns one row per candidate and round, with party, coalition and outcome. Join candidates to `read_votes_zone()` on `sq_candidato` and `nr_turno`.
+`read_candidates()` returns one row per candidate and round, with party, coalition and outcome. Join candidates to `read_votes_zone()` on `cd_eleicao`, `sg_ue`, `sq_candidato` and `nr_turno`. In 2002 and 2010, `sg_ue` needs a change first, described in `?read_candidates`.
 
 ```{r candidates}
 read_candidates(2022, uf = "SP") |>
