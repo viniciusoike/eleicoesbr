@@ -1,7 +1,25 @@
+# Fail on any download, unless it reads a local `file://` URL. setup.R calls
+# this for the whole run. local_cache() calls it again because setup.R does not
+# run when a single test is sent to the console.
+download_local <- download_file
+
+local_offline <- function(env = parent.frame()) {
+  local_mocked_bindings(
+    download_file = function(url, destfile) {
+      if (!startsWith(url, "file://")) {
+        stop("Tests must not download files: ", url, call. = FALSE)
+      }
+      return(download_local(url, destfile))
+    },
+    .env = env
+  )
+}
+
 # Point the cache at a temporary folder for the duration of a test.
 local_cache <- function(env = parent.frame()) {
   dir <- withr::local_tempdir(.local_envir = env)
   withr::local_options(eleicoesbr.cache_dir = dir, .local_envir = env)
+  local_offline(env)
   return(dir)
 }
 

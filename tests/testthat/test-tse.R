@@ -230,6 +230,8 @@ test_that("a non-zip response is not cached, whatever the download method", {
 
 test_that("a test that forgets to mock the download fails offline", {
   dir <- local_cache()
+  # Not the real address, in case the guard itself breaks
+  local_mocked_bindings(tse_url = function(...) "https://tse.invalid/a.zip")
   expect_error(
     suppressMessages(read_votes(2028, uf = "SP")),
     "Tests must not download files"
@@ -242,7 +244,8 @@ test_that("a downloaded archive is converted and deleted", {
   local_cache()
   zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
   zip <- normalizePath(zip, winslash = "/")
-  url <- paste0(if (startsWith(zip, "/")) "file://" else "file:///", zip)
+  root <- if (startsWith(zip, "/")) "file://" else "file:///"
+  url <- paste0(root, utils::URLencode(zip))
 
   dir <- local_cache()
   local_mocked_bindings(tse_url = function(...) url)
