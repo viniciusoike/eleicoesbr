@@ -228,6 +228,29 @@ test_that("a non-zip response is not cached, whatever the download method", {
   expect_length(list.files(dir), 0)
 })
 
+test_that("a test that forgets to mock the download fails offline", {
+  dir <- local_cache()
+  expect_error(
+    suppressMessages(read_votes(2028, uf = "SP")),
+    "Tests must not download files"
+  )
+  expect_length(list.files(dir), 0)
+})
+
+test_that("a downloaded archive is converted and deleted", {
+  # Build the archive in one cache folder and download it into another.
+  local_cache()
+  zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  zip <- normalizePath(zip, winslash = "/")
+  url <- paste0(if (startsWith(zip, "/")) "file://" else "file:///", zip)
+
+  dir <- local_cache()
+  local_mocked_bindings(tse_url = function(...) url)
+  votes <- suppressMessages(read_votes(2022, uf = "BR"))
+  expect_equal(nrow(votes), length(fixture_votes) - 1)
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.parquet")
+})
+
 test_that("an overlapping failed download does not spoil a finished one", {
   dir <- local_cache()
   zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
