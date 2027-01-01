@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">eleicoesbr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,14 +32,15 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="eleicoesbr-development-version">eleicoesbr (development version)<a class="anchor" aria-label="anchor" href="#eleicoesbr-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.2.0" id="eleicoesbr-020">eleicoesbr 0.2.0<a class="anchor" aria-label="anchor" href="#eleicoesbr-020"></a></h2>
 <div class="section level3">
-<h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
+<h3 id="breaking-changes-0-2-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-2-0"></a></h3>
 <ul><li>
 <code>cd_municipio</code> is now an integer in both readers. It was a number in <code><a href="../reference/read_votes.html">read_votes()</a></code> and zero-padded text in <code><a href="../reference/read_polling_places.html">read_polling_places()</a></code>. Code that treats it as text breaks, such as a join between <code><a href="../reference/read_polling_places.html">read_polling_places()</a></code> and polling places saved with 0.1.0. Convert the saved column first, with <code>as.integer(cd_municipio)</code>.</li>
+<li>eleicoesbr now requires R 4.2.0 or later, the oldest version duckdb supports.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="other-changes-development-version">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-development-version"></a></h3>
+<h3 id="other-changes-0-2-0">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-0-2-0"></a></h3>
 <ul><li>Added <code><a href="../reference/read_candidates.html">read_candidates()</a></code> to read TSE candidate data, from 1994 on.</li>
 <li>Added <code><a href="../reference/read_votes_zone.html">read_votes_zone()</a></code> to read results by municipality and electoral zone, from 1994 on.</li>
 <li>Added <code>municipios</code>, TSE’s official table matching TSE and IBGE municipality codes, with geobr column names.</li>
@@ -51,6 +52,7 @@
 <li>
 <code>read_polling_places(2026)</code> now returns every state. TSE changed the layout of this archive, and 0.1.0 read only its first state. A 2026 file cached by 0.1.0 is detected and built again on the next read.</li>
 <li>A cache folder whose name has wildcards, such as <code>cache[TSE]</code>, no longer reads files from another folder that matches them.</li>
+<li>Examples now run offline, on a small sample of the 2022 TSE files.</li>
 </ul></div>
 </div>
     <div class="section level2">

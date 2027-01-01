@@ -45,9 +45,40 @@ outcome. The case of `ds_cargo` differs between the two, as in
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Candidates for governor of São Paulo in 2022
+# Real TSE files, cut to two small municipalities, so this runs offline
+cache <- file.path(tempdir(), "extdata")
+file.copy(system.file("extdata", package = "eleicoesbr"), tempdir(), recursive = TRUE)
+#> [1] TRUE
+old <- options(eleicoesbr.cache_dir = cache)
+
+# Candidates for governor of São Paulo in 2022. The sample hides their CPF
+# and voter ID numbers.
 read_candidates(2022, uf = "SP") |>
   dplyr::filter(ds_cargo == "GOVERNADOR")
-} # }
+#> ℹ Converting consulta_cand_2022_BRASIL.csv to Parquet.
+#> # A tibble: 12 × 51
+#>    dt_geracao hh_geracao ano_eleicao cd_tipo_eleicao nm_tipo_eleicao   nr_turno
+#>    <date>     <drtn>           <dbl>           <dbl> <chr>                <dbl>
+#>  1 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  2 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        1
+#>  3 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        1
+#>  4 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        1
+#>  5 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        1
+#>  6 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        1
+#>  7 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        1
+#>  8 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  9 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        1
+#> 10 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        1
+#> 11 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        1
+#> 12 2026-12-31 11763 secs        2022               2 ELEIÇÃO ORDINÁRIA        1
+#> # ℹ 45 more variables: cd_eleicao <dbl>, ds_eleicao <chr>, dt_eleicao <date>,
+#> #   tp_abrangencia <chr>, sg_uf <chr>, sg_ue <chr>, nm_ue <chr>,
+#> #   cd_cargo <dbl>, ds_cargo <chr>, sq_candidato <dbl>, nr_candidato <dbl>,
+#> #   nm_candidato <chr>, nm_urna_candidato <chr>, nm_social_candidato <chr>,
+#> #   nr_cpf_candidato <dbl>, nr_cnpj_candidato <dbl>, ds_email <chr>,
+#> #   cd_situacao_candidatura <dbl>, ds_situacao_candidatura <chr>,
+#> #   tp_agremiacao <chr>, nr_partido <dbl>, sg_partido <chr>, …
+
+options(old)
+unlink(cache, recursive = TRUE)
 ```

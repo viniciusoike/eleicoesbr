@@ -23,3 +23,13 @@ as an external drive.
 The cache keeps only Parquet copies. Read functions delete each TSE
 archive (`.zip`) from the folder once its Parquet copy exists, including
 archives you put there yourself, so keep your own copies elsewhere.
+
+## Examples
+
+``` r
+# Use a temporary cache, so this keeps your own files
+old <- options(eleicoesbr.cache_dir = file.path(tempdir(), "cache"))
+eleicoesbr_cache_clear()
+#> ✔ Removed 0 files from /tmp/Rtmp0OkzSX/cache.
+options(old)
+```

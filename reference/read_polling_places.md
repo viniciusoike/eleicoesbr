@@ -60,7 +60,35 @@ as `NA`.
 ## Examples
 
 ``` r
+# Real TSE files, cut to two small municipalities, so this runs offline
+cache <- file.path(tempdir(), "extdata")
+file.copy(system.file("extdata", package = "eleicoesbr"), tempdir(), recursive = TRUE)
+#> [1] TRUE
+old <- options(eleicoesbr.cache_dir = cache)
+
+# Polling places in Borá (SP) in the 2022 runoff
+read_polling_places(2022, round = 2, code_muni = 3507209)
+#> ℹ Converting eleitorado_local_votacao_2022.csv to Parquet.
+#> # A tibble: 4 × 44
+#>   dt_geracao hh_geracao aa_eleicao dt_eleicao ds_eleicao nr_turno sg_uf
+#>   <date>     <drtn>          <dbl> <date>     <chr>         <dbl> <chr>
+#> 1 2024-09-30 7232 secs        2022 2022-10-30 2º Turno          2 SP   
+#> 2 2024-09-30 7232 secs        2022 2022-10-30 2º Turno          2 SP   
+#> 3 2024-09-30 7232 secs        2022 2022-10-30 2º Turno          2 SP   
+#> 4 2024-09-30 7232 secs        2022 2022-10-30 2º Turno          2 SP   
+#> # ℹ 37 more variables: cd_municipio <int>, code_muni <int>, nm_municipio <chr>,
+#> #   nr_zona <dbl>, nr_secao <dbl>, cd_tipo_secao_agregada <dbl>,
+#> #   ds_tipo_secao_agregada <chr>, nr_secao_principal <dbl>,
+#> #   nr_local_votacao <dbl>, nm_local_votacao <chr>, cd_tipo_local <dbl>,
+#> #   ds_tipo_local <chr>, ds_endereco <chr>, nm_bairro <chr>, nr_cep <dbl>,
+#> #   nr_telefone_local <chr>, nr_latitude <dbl>, nr_longitude <dbl>,
+#> #   cd_situ_local_votacao <dbl>, ds_situ_local_votacao <chr>, …
+
+options(old)
+unlink(cache, recursive = TRUE)
+
 if (FALSE) { # \dontrun{
-read_polling_places(2022, round = 2, code_muni_tse = 71072)
+# São Paulo city, from the full file (a 24 MB download)
+read_polling_places(2022, round = 2, code_muni = 3550308)
 } # }
 ```

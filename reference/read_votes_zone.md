@@ -85,8 +85,34 @@ year) in numeric columns, such as `nr_zona` in early years, and with
 ## Examples
 
 ``` r
+# Real TSE files, cut to two small municipalities, so this runs offline
+cache <- file.path(tempdir(), "extdata")
+file.copy(system.file("extdata", package = "eleicoesbr"), tempdir(), recursive = TRUE)
+#> [1] TRUE
+old <- options(eleicoesbr.cache_dir = cache)
+
+# 2022 presidential runoff by zone in Borá (SP)
+read_votes_zone(2022, round = 2, code_muni = 3507209) |>
+  dplyr::filter(ds_cargo == "Presidente")
+#> ℹ Converting votacao_candidato_munzona_2022_BRASIL.csv to Parquet.
+#> # A tibble: 2 × 51
+#>   dt_geracao hh_geracao ano_eleicao cd_tipo_eleicao nm_tipo_eleicao   nr_turno
+#>   <date>     <drtn>           <dbl>           <dbl> <chr>                <dbl>
+#> 1 2026-12-31 11805 secs        2022               2 Eleição Ordinária        2
+#> 2 2026-12-31 11805 secs        2022               2 Eleição Ordinária        2
+#> # ℹ 45 more variables: cd_eleicao <dbl>, ds_eleicao <chr>, dt_eleicao <date>,
+#> #   tp_abrangencia <chr>, sg_uf <chr>, sg_ue <chr>, nm_ue <chr>,
+#> #   cd_municipio <int>, code_muni <int>, nm_municipio <chr>, nr_zona <dbl>,
+#> #   cd_cargo <dbl>, ds_cargo <chr>, sq_candidato <dbl>, nr_candidato <dbl>,
+#> #   nm_candidato <chr>, nm_urna_candidato <chr>, nm_social_candidato <chr>,
+#> #   cd_situacao_candidatura <dbl>, ds_situacao_candidatura <chr>,
+#> #   cd_detalhe_situacao_cand <dbl>, ds_detalhe_situacao_cand <chr>, …
+
+options(old)
+unlink(cache, recursive = TRUE)
+
 if (FALSE) { # \dontrun{
-# 2022 presidential runoff by zone in São Paulo city
+# São Paulo city, from the full file (a 580 MB download)
 read_votes_zone(2022, round = 2, code_muni = 3550308) |>
   dplyr::filter(ds_cargo == "Presidente")
 } # }

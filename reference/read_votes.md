@@ -64,11 +64,74 @@ TSE publishes presidential votes in a separate national file, read with
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# 2022 presidential runoff in São Paulo city
-read_votes(2022, uf = "BR", round = 2, code_muni_tse = 71072)
+# Real TSE files, cut to two small municipalities, so this runs offline
+cache <- file.path(tempdir(), "extdata")
+file.copy(system.file("extdata", package = "eleicoesbr"), tempdir(), recursive = TRUE)
+#> [1] TRUE
+old <- options(eleicoesbr.cache_dir = cache)
 
-# The same, with the IBGE code
+# 2022 presidential runoff in Borá (SP)
+read_votes(2022, uf = "BR", round = 2, code_muni = 3507209)
+#> ℹ Converting votacao_secao_2022_BR.csv to Parquet.
+#> # A tibble: 16 × 27
+#>    dt_geracao hh_geracao ano_eleicao cd_tipo_eleicao nm_tipo_eleicao   nr_turno
+#>    <date>     <drtn>           <dbl>           <dbl> <chr>                <dbl>
+#>  1 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  2 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  3 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  4 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  5 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  6 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  7 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  8 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  9 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 10 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 11 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 12 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 13 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 14 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 15 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 16 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> # ℹ 21 more variables: cd_eleicao <dbl>, ds_eleicao <chr>, dt_eleicao <date>,
+#> #   tp_abrangencia <lgl>, sg_uf <chr>, sg_ue <chr>, nm_ue <chr>,
+#> #   cd_municipio <int>, code_muni <int>, nm_municipio <chr>, nr_zona <dbl>,
+#> #   nr_secao <dbl>, cd_cargo <dbl>, ds_cargo <chr>, nr_votavel <dbl>,
+#> #   nm_votavel <chr>, qt_votos <dbl>, nr_local_votacao <dbl>,
+#> #   sq_candidato <dbl>, nm_local_votacao <chr>, ds_local_votacao_endereco <chr>
+
+# The same, with the TSE code
+read_votes(2022, uf = "BR", round = 2, code_muni_tse = 62430)
+#> # A tibble: 16 × 27
+#>    dt_geracao hh_geracao ano_eleicao cd_tipo_eleicao nm_tipo_eleicao   nr_turno
+#>    <date>     <drtn>           <dbl>           <dbl> <chr>                <dbl>
+#>  1 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  2 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  3 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  4 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  5 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  6 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  7 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  8 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#>  9 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 10 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 11 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 12 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 13 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 14 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 15 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> 16 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
+#> # ℹ 21 more variables: cd_eleicao <dbl>, ds_eleicao <chr>, dt_eleicao <date>,
+#> #   tp_abrangencia <lgl>, sg_uf <chr>, sg_ue <chr>, nm_ue <chr>,
+#> #   cd_municipio <int>, code_muni <int>, nm_municipio <chr>, nr_zona <dbl>,
+#> #   nr_secao <dbl>, cd_cargo <dbl>, ds_cargo <chr>, nr_votavel <dbl>,
+#> #   nm_votavel <chr>, qt_votos <dbl>, nr_local_votacao <dbl>,
+#> #   sq_candidato <dbl>, nm_local_votacao <chr>, ds_local_votacao_endereco <chr>
+
+options(old)
+unlink(cache, recursive = TRUE)
+
+if (FALSE) { # \dontrun{
+# São Paulo city, from the full file (a 270 MB download)
 read_votes(2022, uf = "BR", round = 2, code_muni = 3550308)
 } # }
 ```

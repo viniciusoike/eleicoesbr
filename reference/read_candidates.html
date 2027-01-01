@@ -13,7 +13,7 @@ appear once per round."><meta property="og:image" content="https://viniciusoike.
 
     <a class="navbar-brand me-2" href="../index.html">eleicoesbr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,11 +84,42 @@ the runoff outcome. The case of <code>ds_cargo</code> differs between the two, a
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
-<span class="r-in"><span><span class="co"># Candidates for governor of São Paulo in 2022</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Real TSE files, cut to two small municipalities, so this runs offline</span></span></span>
+<span class="r-in"><span><span class="va">cache</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"extdata"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, package <span class="op">=</span> <span class="st">"eleicoesbr"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
+<span class="r-in"><span><span class="va">old</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>eleicoesbr.cache_dir <span class="op">=</span> <span class="va">cache</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Candidates for governor of São Paulo in 2022. The sample hides their CPF</span></span></span>
+<span class="r-in"><span><span class="co"># and voter ID numbers.</span></span></span>
 <span class="r-in"><span><span class="fu">read_candidates</span><span class="op">(</span><span class="fl">2022</span>, uf <span class="op">=</span> <span class="st">"SP"</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">ds_cargo</span> <span class="op">==</span> <span class="st">"GOVERNADOR"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Converting <span style="color: #0000BB;">consulta_cand_2022_BRASIL.csv</span> to Parquet.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 12 × 51</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    dt_geracao hh_geracao ano_eleicao cd_tipo_eleicao nm_tipo_eleicao   nr_turno</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;drtn&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>                <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">11</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">12</span> 2026-12-31 11763 secs        <span style="text-decoration: underline;">2</span>022               2 ELEIÇÃO ORDINÁRIA        1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 45 more variables: cd_eleicao &lt;dbl&gt;, ds_eleicao &lt;chr&gt;, dt_eleicao &lt;date&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   tp_abrangencia &lt;chr&gt;, sg_uf &lt;chr&gt;, sg_ue &lt;chr&gt;, nm_ue &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   cd_cargo &lt;dbl&gt;, ds_cargo &lt;chr&gt;, sq_candidato &lt;dbl&gt;, nr_candidato &lt;dbl&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   nm_candidato &lt;chr&gt;, nm_urna_candidato &lt;chr&gt;, nm_social_candidato &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   nr_cpf_candidato &lt;dbl&gt;, nr_cnpj_candidato &lt;dbl&gt;, ds_email &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   cd_situacao_candidatura &lt;dbl&gt;, ds_situacao_candidatura &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   tp_agremiacao &lt;chr&gt;, nr_partido &lt;dbl&gt;, sg_partido &lt;chr&gt;, …</span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span><span class="va">old</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">cache</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

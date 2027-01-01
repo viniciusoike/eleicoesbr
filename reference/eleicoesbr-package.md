@@ -1,4 +1,4 @@
-# eleicoesbr: Download Brazilian Election Results, Candidates and Polling Places
+# eleicoesbr: Brazilian Election Results, Candidates and Polling Places
 
 Download, cache and query election results by section and by zone,
 candidates and polling places published by the Brazilian Superior

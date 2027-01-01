@@ -1,6 +1,6 @@
 # Changelog
 
-## eleicoesbr (development version)
+## eleicoesbr 0.2.0
 
 ### Breaking changes
 
@@ -12,6 +12,8 @@
   [`read_polling_places()`](https://viniciusoike.github.io/eleicoesbr/reference/read_polling_places.md)
   and polling places saved with 0.1.0. Convert the saved column first,
   with `as.integer(cd_municipio)`.
+- eleicoesbr now requires R 4.2.0 or later, the oldest version duckdb
+  supports.
 
 ### Other changes
 
@@ -39,6 +41,7 @@
   file cached by 0.1.0 is detected and built again on the next read.
 - A cache folder whose name has wildcards, such as `cache[TSE]`, no
   longer reads files from another folder that matches them.
+- Examples now run offline, on a small sample of the 2022 TSE files.
 
 ## eleicoesbr 0.1.0
 
