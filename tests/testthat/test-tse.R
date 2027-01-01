@@ -365,17 +365,20 @@ overwrite_bytes <- function(path, at, bytes) {
 test_that("a CSV that was not fully extracted is not cached", {
   dir <- local_cache()
   zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
-  # The archive's own listing says the CSV is longer than what unzip() writes,
-  # as when the disk fills up at the end of a line. The listing entry starts
-  # with PK 01 02, and the size is 24 bytes into it.
+  # The archive says the CSV is longer than what unzip() writes, as when the
+  # disk fills up at the end of a line. It has the size in two places: 22 bytes
+  # into the entry (PK 03 04) and 24 bytes into the listing (PK 01 02).
   content <- readBin(zip, "raw", n = file.size(zip))
-  entry <- grepRaw(as.raw(c(0x50, 0x4b, 0x01, 0x02)), content, fixed = TRUE)
-  overwrite_bytes(zip, entry + 24, as.raw(c(0xff, 0xff)))
+  listing <- grepRaw(as.raw(c(0x50, 0x4b, 0x01, 0x02)), content, fixed = TRUE)
+  overwrite_bytes(zip, 1 + 22, as.raw(c(0xff, 0xff)))
+  overwrite_bytes(zip, listing + 24, as.raw(c(0xff, 0xff)))
   for (attempt in 1:2) {
-    expect_error(
-      suppressWarnings(read_votes(2022, uf = "BR")),
-      "not fully extracted",
-      class = "eleicoesbr_error_archive"
+    expect_no_warning(
+      expect_error(
+        read_votes(2022, uf = "BR"),
+        "bytes were written",
+        class = "eleicoesbr_error_archive"
+      )
     )
   }
   expect_equal(list.files(dir), "votacao_secao_2022_BR.zip")
@@ -395,6 +398,7 @@ test_that("damaged archives raise an archive error that says how to recover", {
   expect_no_warning(
     expect_error(
       read_votes(2022, uf = "BR"),
+      "not fully extracted",
       class = "eleicoesbr_error_archive"
     )
   )
@@ -412,25 +416,74 @@ test_that("a damaged Parquet file raises a cache error and is kept", {
   expect_equal(list.files(dir), "votacao_secao_2022_BR.parquet")
 })
 
+# An archive of candidates with one UTF-8 letter per row, in a Latin-1 file.
+mixed_header <- charToRaw('"NR_TURNO";"SG_UF";"SQ_CANDIDATO";"NM_UE"\n')
+mixed_row <- charToRaw('1;"PB";1;"S')
+mixed_row <- c(mixed_row, as.raw(c(0xc3, 0x83)), charToRaw('O"\n'))
+
+write_mixed_zip <- function(rows) {
+  tmp <- withr::local_tempdir()
+  name <- "consulta_cand_2008_BRASIL.csv"
+  writeBin(c(mixed_header, rep(mixed_row, rows)), file.path(tmp, name))
+  zip_path <- cache_path("candidates", 2008, ext = "zip")
+  withr::with_dir(tmp, utils::zip(zip_path, name, flags = "-q"))
+  return(zip_path)
+}
+
 test_that("a repaired CSV that was not fully written is not cached", {
   dir <- local_cache()
-  csv <- withr::local_tempdir()
-  name <- "consulta_cand_2008_BRASIL.csv"
-  row <- c(charToRaw('1;"PB";1;"S'), as.raw(c(0xc3, 0x83)), charToRaw('O"\n'))
-  header <- charToRaw('"NR_TURNO";"SG_UF";"SQ_CANDIDATO";"NM_UE"\n')
-  writeBin(c(header, rep(row, 10)), file.path(csv, name))
-  zip_path <- cache_path("candidates", 2008, ext = "zip")
-  withr::with_dir(csv, utils::zip(zip_path, name, flags = "-q"))
+  write_mixed_zip(rows = 10)
   rewrite <- write_latin1
   local_mocked_bindings(
     write_latin1 = function(from, to, chunk_size) {
       dropped <- rewrite(from, to, chunk_size)
       # The disk fills up at the end of the fifth row.
-      fixed <- readBin(to, "raw", n = length(header) + 5 * (length(row) - 1))
-      writeBin(fixed, to)
+      written <- length(mixed_header) + 5 * (length(mixed_row) - 1)
+      writeBin(readBin(to, "raw", n = written), to)
       return(dropped)
     }
   )
   expect_error(read_candidates(2008), class = "eleicoesbr_error_archive")
   expect_equal(list.files(dir), "consulta_cand_2008.zip")
+})
+
+test_that("an encoding error is reported when the file cannot be repaired", {
+  dir <- local_cache()
+  write_mixed_zip(rows = 1)
+  # Another program holds the CSV, so it cannot be replaced.
+  local_mocked_bindings(replace_file = function(from, to) FALSE)
+  expect_error(read_candidates(2008), "latin-1")
+  expect_equal(list.files(dir), "consulta_cand_2008.zip")
+})
+
+test_that("a Parquet file that vanishes during the read is built again", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  read_votes(2022, uf = "BR")
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  local_mocked_bindings(
+    outdated_problem = function(parquet, dataset) {
+      # Another session clears the file before this one opens it.
+      file.remove(parquet)
+      stop("No files found that match the pattern")
+    }
+  )
+  expect_equal(nrow(read_votes(2022, uf = "BR")), 6)
+})
+
+test_that("a temporary folder that cannot be written raises an archive error", {
+  skip_on_os("windows") # Folder permissions do not stop writing there
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  tmp <- withr::local_tempdir()
+  Sys.chmod(tmp, "555")
+  withr::defer(Sys.chmod(tmp, "755"))
+  skip_if(file.access(tmp, mode = 2) == 0, "running as root")
+  local_mocked_bindings(local_tempdir = function(...) tmp, .package = "withr")
+  expect_error(
+    read_votes(2022, uf = "BR"),
+    "not fully extracted",
+    class = "eleicoesbr_error_archive"
+  )
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.zip")
 })
