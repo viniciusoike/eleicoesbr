@@ -3,12 +3,14 @@
 * Local: macOS (aarch64), R 4.5.1
 * GitHub Actions: Ubuntu, R release and oldrel-1
 * GitHub Actions: Windows, R release
+* win-builder: Windows, R-devel (2026-12-27 r91164)
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
 
 * This is a new submission.
+* "Eleitoral" and "TSE" are spelled correctly. They are part of the court's name, Tribunal Superior Eleitoral, and its acronym.
 * The check may report the ORCID URL as invalid (403 Forbidden). The URL is correct; ORCID appears to refuse automated requests.
 
 ## Internet and file use
