@@ -481,7 +481,7 @@ csv_sql <- function(con, path, as_text = character()) {
 #'
 #' @return `TRUE` if the file had such bytes and was rewritten.
 #' @noRd
-repair_latin1 <- function(path, chunk_size = 64 * 1024^2) {
+repair_latin1 <- function(path, chunk_size = 16 * 1024^2) {
   repaired <- paste0(path, ".repaired")
   withr::defer(delete_file(repaired))
   found <- write_latin1(path, repaired, chunk_size)
@@ -517,10 +517,10 @@ write_latin1 <- function(from, to, chunk_size) {
       held <- lead
       bytes <- bytes[-length(bytes)]
     }
-    control <- bytes >= as.raw(0x80) & bytes <= as.raw(0x9f)
-    follows <- bytes >= as.raw(0x80) & bytes <= as.raw(0xbf)
-    paired <- which(follows & c(FALSE, bytes[-length(bytes)] == lead))
-    dropped <- union(which(control), paired)
+    control <- which(bytes >= as.raw(0x80) & bytes <= as.raw(0x9f))
+    after <- which(bytes[-length(bytes)] == lead) + 1
+    paired <- after[bytes[after] >= as.raw(0x80) & bytes[after] <= as.raw(0xbf)]
+    dropped <- union(control, paired)
     if (length(dropped) > 0) {
       found <- TRUE
       bytes[paired - 1] <- as.raw(as.integer(bytes[paired]) + 0x40)
