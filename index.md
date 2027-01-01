@@ -59,8 +59,11 @@ votes |>
 [`read_polling_places()`](https://viniciusoike.github.io/eleicoesbr/reference/read_polling_places.md)
 returns one row per round and section, with the polling place’s address,
 neighborhood and coordinates. Zone numbers repeat across states, and
-section numbers repeat across zones and rounds, so join on `nr_turno`,
-`sg_uf`, `nr_zona` and `nr_secao`.
+section numbers repeat across zones, rounds and, in some years,
+municipalities, so join on `nr_turno`, `sg_uf`, `cd_municipio`,
+`nr_zona` and `nr_secao`. In 2010, TSE lists section 227 of zone 2 in
+Aracaju at two polling places. Drop the one it marks as blocked,
+`nr_local_votacao` 1074, before this join.
 
 ``` r
 
@@ -69,8 +72,8 @@ places <- read_polling_places(2022, round = 2, code_muni_tse = 71072)
 votes |>
   filter(nm_votavel == "LUIZ INÁCIO LULA DA SILVA") |>
   left_join(
-    select(places, nr_turno, sg_uf, nr_zona, nr_secao, lat, lon),
-    by = c("nr_turno", "sg_uf", "nr_zona", "nr_secao"),
+    select(places, nr_turno, sg_uf, cd_municipio, nr_zona, nr_secao, lat, lon),
+    by = c("nr_turno", "sg_uf", "cd_municipio", "nr_zona", "nr_secao"),
     relationship = "many-to-one"
   ) |>
   summarise(
