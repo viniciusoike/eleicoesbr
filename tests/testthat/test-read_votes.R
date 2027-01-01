@@ -168,11 +168,11 @@ test_that("read_votes() adds IBGE codes after the connection is replaced", {
 })
 
 # The national file has only "F" (federal) in TP_ABRANGENCIA, which DuckDB
-# takes for false.
+# takes for false. It also takes "T" for true.
 fixture_flags <- c(
   '"NR_TURNO";"SG_UF";"CD_MUNICIPIO";"TP_ABRANGENCIA";"ST_TESTE";"QT_VOTOS"',
-  '1;"SP";71072;"F";"N";120',
-  '2;"SP";71072;"F";"N";130'
+  '1;"SP";71072;"F";"T";120',
+  '2;"SP";71072;"F";"T";130'
 )
 
 # A file as eleicoesbr 0.1.0 cached it, with "F" saved as FALSE.
@@ -187,12 +187,12 @@ write_logical_votes <- function() {
   return(parquet)
 }
 
-test_that("read_votes() keeps columns that hold only F or N as text", {
+test_that("read_votes() keeps columns that hold only F or T as text", {
   local_cache()
   write_fixture_zip(fixture_flags, "votes", 2022, "BR")
   votes <- read_votes(2022, uf = "BR")
   expect_equal(votes$tp_abrangencia, c("F", "F"))
-  expect_equal(votes$st_teste, c("N", "N"))
+  expect_equal(votes$st_teste, c("T", "T"))
   expect_setequal(votes$qt_votos, c(120, 130))
 })
 

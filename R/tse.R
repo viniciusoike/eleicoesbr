@@ -155,7 +155,7 @@ drop_outdated <- function(parquet, dataset) {
 #' eleicoesbr 0.1.0 made two mistakes. It converted the first CSV in an
 #' archive, and since 2026 the polling-place archive holds one CSV per state
 #' plus their union, so it cached one state under the national name. It also
-#' let DuckDB read text columns with only "F" or "N" as logical.
+#' let DuckDB read text columns with only "F" as logical.
 #'
 #' @return A phrase to follow the file name, or `NULL` if nothing is wrong.
 #' @noRd
@@ -359,9 +359,8 @@ archive_hint <- paste(
 #'
 #' TSE CSVs are Latin-1 and semicolon-separated. They have no logical columns,
 #' so the types DuckDB may guess leave out BOOLEAN. It would turn a column that
-#' holds only "F" (federal) or "N" (no) into `FALSE`. The CSV is extracted to a
-#' temporary folder and deleted afterwards, since the larger ones take
-#' several GB.
+#' holds only "F" (federal) into `FALSE`. The CSV is extracted to a temporary
+#' folder and deleted afterwards, since the larger ones take several GB.
 #'
 #' @param csv Names the CSV may have, from `tse_csv_names()`. The first one
 #'   in the archive is read.
