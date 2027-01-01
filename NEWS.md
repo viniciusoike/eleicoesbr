@@ -19,6 +19,7 @@
 * `sg_ue` in `read_votes()` is now always text, so results from different states and years can be stacked. It was a number in files where no code starts with zero. Files cached with the wrong type are built again on the next read.
 * A cache folder whose name has wildcards, such as `cache[TSE]`, no longer reads files from another folder that matches them.
 * Examples now run offline, on a small sample of the 2022 TSE files.
+* `eleicoesbr_cache_clear()` now counts only the files it deleted, and warns about the ones it could not delete.
 
 # eleicoesbr 0.1.0
 
