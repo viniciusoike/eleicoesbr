@@ -36,11 +36,22 @@ names in lowercase.
 
 ## Details
 
-`sq_candidato` identifies a candidate within an election. Join to
+Join to
 [`read_votes_zone()`](https://viniciusoike.github.io/eleicoesbr/reference/read_votes_zone.md)
-on `sq_candidato` and `nr_turno`, so runoff votes meet the runoff
-outcome. The case of `ds_cargo` differs between the two, as in
-`"GOVERNADOR"` here and `"Governador"` there, so do not join on it.
+on `cd_eleicao`, `sg_ue`, `sq_candidato` and `nr_turno`. `sq_candidato`
+alone is not enough, since TSE gave the same number to several
+candidates in some years, such as 2008. `nr_turno` makes runoff votes
+meet the runoff outcome. The case of `ds_cargo` differs between the two,
+as in `"GOVERNADOR"` here and `"Governador"` there, so do not join on
+it.
+
+`sg_ue` is where the candidate runs: a TSE municipality code in
+municipal elections, and in general ones a state, or `"BR"` for
+president. The votes of 2002 and 2010 hold the municipality instead. In
+those years, first set `sg_ue` in the votes to `"BR"` for president and
+to `sg_uf` for the other offices. A few votes match no candidate,
+because the candidate file lacks them. The 2006 file, for example, has
+no presidential runoff.
 
 `dt_nascimento` is a date, and is `NA` where TSE has no birth date or
 one that does not exist, such as 29/02/1961. Document numbers and codes

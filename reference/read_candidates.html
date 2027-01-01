@@ -76,10 +76,18 @@ TSE names in lowercase.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p><code>sq_candidato</code> identifies a candidate within an election. Join to
-<code><a href="read_votes_zone.html">read_votes_zone()</a></code> on <code>sq_candidato</code> and <code>nr_turno</code>, so runoff votes meet
-the runoff outcome. The case of <code>ds_cargo</code> differs between the two, as in
-<code>"GOVERNADOR"</code> here and <code>"Governador"</code> there, so do not join on it.</p>
+    <p>Join to <code><a href="read_votes_zone.html">read_votes_zone()</a></code> on <code>cd_eleicao</code>, <code>sg_ue</code>, <code>sq_candidato</code> and
+<code>nr_turno</code>. <code>sq_candidato</code> alone is not enough, since TSE gave the same
+number to several candidates in some years, such as 2008. <code>nr_turno</code> makes
+runoff votes meet the runoff outcome. The case of <code>ds_cargo</code> differs between
+the two, as in <code>"GOVERNADOR"</code> here and <code>"Governador"</code> there, so do not join
+on it.</p>
+<p><code>sg_ue</code> is where the candidate runs: a TSE municipality code in municipal
+elections, and in general ones a state, or <code>"BR"</code> for president. The votes
+of 2002 and 2010 hold the municipality instead. In those years, first set
+<code>sg_ue</code> in the votes to <code>"BR"</code> for president and to <code>sg_uf</code> for the other
+offices. A few votes match no candidate, because the candidate file lacks
+them. The 2006 file, for example, has no presidential runoff.</p>
 <p><code>dt_nascimento</code> is a date, and is <code>NA</code> where TSE has no birth date or one
 that does not exist, such as 29/02/1961. Document numbers and codes padded
 with zeros, such as <code>nr_cpf_candidato</code> and <code>cd_cor_raca</code>, are text.</p>

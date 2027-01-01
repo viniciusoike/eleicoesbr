@@ -30,6 +30,6 @@ archives you put there yourself, so keep your own copies elsewhere.
 # Use a temporary cache, so this keeps your own files
 old <- options(eleicoesbr.cache_dir = file.path(tempdir(), "cache"))
 eleicoesbr_cache_clear()
-#> ✔ Removed 0 files from /tmp/Rtmp5yNL36/cache.
+#> ✔ Removed 0 files from /tmp/RtmpCcwk78/cache.
 options(old)
 ```

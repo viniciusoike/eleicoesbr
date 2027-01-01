@@ -70,7 +70,9 @@ votes that TSE annulled or that are still under appeal (*sub judice*).
 candidate. `nm_tipo_destinacao_votos` says how TSE counted the votes in
 each row, such as `"Válido"`, `"Anulado"`, `"Anulado sub judice"` or
 `"Válido (legenda)"`, for votes that went to the party. TSE leaves the
-last two columns out of some years, such as 2002 to 2014.
+last two columns out of some years, such as 2002 to 2014. In 1998 and
+2000, `qt_votos_nominais` is zero, and the votes are in
+`qt_votos_nominais_validos`.
 
 Totals by zone can differ from totals by section in
 [`read_votes()`](https://viniciusoike.github.io/eleicoesbr/reference/read_votes.md).
