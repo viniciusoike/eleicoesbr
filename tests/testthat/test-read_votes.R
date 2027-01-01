@@ -223,3 +223,49 @@ test_that("a file with text saved as TRUE or FALSE is not returned offline", {
     )
   }
 })
+
+# In municipal years TSE puts the municipality code in SG_UE, padded with
+# zeros in states with codes below 10000.
+votes_with_ue <- function(codes) {
+  header <- '"NR_TURNO";"SG_UF";"SG_UE";"CD_MUNICIPIO";"QT_VOTOS"'
+  return(c(header, sprintf('1;"XX";"%s";%d;10', codes, as.integer(codes))))
+}
+
+# A file as eleicoesbr 0.1.0 cached it, with SG_UE saved as a number.
+write_numeric_ue <- function() {
+  parquet <- cache_path("votes", 2024, "SP", ext = "parquet")
+  sql <- sprintf(
+    "COPY (SELECT 1 AS nr_turno, 62430 AS sg_ue, 62430 AS cd_municipio)
+     TO '%s' (FORMAT parquet)",
+    parquet
+  )
+  DBI::dbExecute(duckdb_con(), sql)
+  return(parquet)
+}
+
+test_that("read_votes() results from different states can be stacked", {
+  local_cache()
+  write_fixture_zip(votes_with_ue("01392"), "votes", 2024, "AC")
+  write_fixture_zip(votes_with_ue("62430"), "votes", 2024, "SP")
+  votes <- dplyr::bind_rows(read_votes(2024, "AC"), read_votes(2024, "SP"))
+  expect_equal(votes$sg_ue, c("01392", "62430"))
+})
+
+test_that("read_votes() keeps leading zeros that first appear late in a file", {
+  local_cache()
+  # DuckDB guesses types from the first 20,480 rows.
+  codes <- c(rep("98515", 50000), "02003")
+  write_fixture_zip(votes_with_ue(codes), "votes", 2024, "AM")
+  votes <- read_votes(2024, "AM")
+  expect_setequal(votes$sg_ue, c("98515", "02003"))
+})
+
+test_that("a cached file with codes saved as numbers is rebuilt", {
+  local_cache()
+  write_numeric_ue()
+  write_fixture_zip(votes_with_ue("62430"), "votes", 2024, "SP")
+  expect_message(votes <- read_votes(2024, "SP"), "wrong type")
+  expect_equal(votes$sg_ue, "62430")
+  expect_no_message(again <- read_votes(2024, "SP"))
+  expect_equal(again, votes)
+})

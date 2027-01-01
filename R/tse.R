@@ -42,6 +42,22 @@ tse_datasets <- list(
   )
 )
 
+# Columns whose type DuckDB would guess differently from one file to the next.
+# TSE pads some codes and document numbers with zeros, writes -3 or -4 in some
+# years instead, and has dates that do not exist in others.
+tse_text_columns <- c(
+  "sg_ue",
+  "cd_cor_raca",
+  "nr_cpf_candidato",
+  "nr_cnpj_candidato",
+  "nr_titulo_eleitoral_candidato",
+  "nr_processo",
+  "nr_protocolo_candidatura",
+  "nr_cep",
+  "nr_telefone_local"
+)
+tse_date_columns <- "dt_nascimento"
+
 #' TSE archive name, without extension
 #' @noRd
 tse_file_name <- function(dataset, year, uf = NULL) {
@@ -155,7 +171,8 @@ drop_outdated <- function(parquet, dataset) {
 #' eleicoesbr 0.1.0 made two mistakes. It converted the first CSV in an
 #' archive, and since 2026 the polling-place archive holds one CSV per state
 #' plus their union, so it cached one state under the national name. It also
-#' let DuckDB read text columns with only "F" as logical.
+#' let DuckDB guess the type of every column, which turned text with only "F"
+#' into logical and some codes into numbers.
 #'
 #' @return A phrase to follow the file name, or `NULL` if nothing is wrong.
 #' @noRd
@@ -163,21 +180,23 @@ outdated_problem <- function(parquet, dataset) {
   if (dataset == "polling_places" && is_single_state(parquet)) {
     return("holds only one state")
   }
-  if (has_logical(parquet)) {
+  types <- column_types(duckdb_con(), parquet_sql(duckdb_con(), parquet))
+  if ("BOOLEAN" %in% types) {
     return("has text saved as TRUE or FALSE")
+  }
+  text <- types[names(types) %in% tse_text_columns]
+  dates <- types[names(types) %in% tse_date_columns]
+  if (any(text != "VARCHAR") || any(dates != "DATE")) {
+    return("has columns of the wrong type")
   }
   return(NULL)
 }
 
-#' Does a Parquet file have logical columns?
-#'
-#' `csv_to_parquet()` never creates them.
+#' DuckDB types of the columns of a query, named by column
 #' @noRd
-has_logical <- function(parquet) {
-  con <- duckdb_con()
-  sql <- paste(parquet_sql(con, parquet), "LIMIT 0")
-  columns <- DBI::dbGetQuery(con, sql)
-  return(any(vapply(columns, is.logical, logical(1))))
+column_types <- function(con, sql) {
+  columns <- DBI::dbGetQuery(con, paste("DESCRIBE", sql))
+  return(rlang::set_names(columns$column_type, columns$column_name))
 }
 
 #' Do all rows of a Parquet file belong to one state?
@@ -357,10 +376,9 @@ archive_hint <- paste(
 
 #' Convert a CSV inside a TSE zip to Parquet
 #'
-#' TSE CSVs are Latin-1 and semicolon-separated. They have no logical columns,
-#' so the types DuckDB may guess leave out BOOLEAN. It would turn a column that
-#' holds only "F" (federal) into `FALSE`. The CSV is extracted to a temporary
-#' folder and deleted afterwards, since the larger ones take several GB.
+#' The CSV is extracted to a temporary folder and deleted afterwards, since the
+#' larger ones take several GB. DuckDB rejects a file with bytes that are not
+#' Latin-1, so a failed conversion runs again if `repair_latin1()` finds any.
 #'
 #' @param csv Names the CSV may have, from `tse_csv_names()`. The first one
 #'   in the archive is read.
@@ -386,18 +404,127 @@ csv_to_parquet <- function(zip, parquet, csv) {
   utils::unzip(zip, files = csv, exdir = tmp)
 
   cli::cli_inform(c("i" = "Converting {.file {csv}} to Parquet."))
+  path <- file.path(tmp, csv)
+  tryCatch(
+    write_parquet(path, parquet),
+    error = function(cnd) {
+      if (!repair_latin1(path)) {
+        rlang::cnd_signal(cnd)
+      }
+      write_parquet(path, parquet)
+    }
+  )
+  return(invisible(parquet))
+}
+
+#' Write a TSE CSV as Parquet
+#'
+#' TSE CSVs are Latin-1 and semicolon-separated. DuckDB guesses column types
+#' from the first rows of each file, except for `tse_text_columns` and
+#' `tse_date_columns`, which get the same type in every file. TSE has no
+#' logical columns, so the types to guess from leave out BOOLEAN. It would turn
+#' a column that holds only "F" (federal) into `FALSE`.
+#' @noRd
+write_parquet <- function(path, parquet) {
   con <- duckdb_con()
+  columns <- names(column_types(con, csv_sql(con, path)))
+  dates <- intersect(tse_date_columns, columns)
+  as_text <- intersect(c(tse_text_columns, dates), columns)
+
+  # Dates that do not exist, such as 29/02/1961, become missing.
+  replace <- if (length(dates) > 0) {
+    parsed <- sprintf(
+      "CAST(try_strptime(%1$s, '%%d/%%m/%%Y') AS DATE) AS %1$s",
+      dates
+    )
+    paste0("REPLACE (", paste(parsed, collapse = ", "), ")")
+  }
   sql <- sprintf(
-    "COPY (SELECT * FROM read_csv(%s, delim = ';', encoding = 'latin-1',
-       normalize_names = true, hive_partitioning = false,
-       auto_type_candidates = ['BIGINT', 'DOUBLE', 'TIME', 'DATE',
-         'TIMESTAMP', 'VARCHAR']))
-     TO %s (FORMAT parquet)",
-    literal_path(con, file.path(tmp, csv)),
+    "COPY (SELECT * %s FROM (%s)) TO %s (FORMAT parquet)",
+    paste(replace, collapse = ""),
+    csv_sql(con, path, as_text),
     DBI::dbQuoteString(con, parquet)
   )
   DBI::dbExecute(con, sql)
   return(invisible(parquet))
+}
+
+#' Query that reads a TSE CSV
+#' @param as_text Columns to read as text. DuckDB fails if one is not in the
+#'   file.
+#' @noRd
+csv_sql <- function(con, path, as_text = character()) {
+  types <- if (length(as_text) > 0) {
+    pairs <- paste0("'", as_text, "': 'VARCHAR'", collapse = ", ")
+    paste0(", types = {", pairs, "}")
+  }
+  sql <- sprintf(
+    "SELECT * FROM read_csv(%s, delim = ';', encoding = 'latin-1',
+       normalize_names = true, hive_partitioning = false,
+       auto_type_candidates = ['BIGINT', 'DOUBLE', 'TIME', 'DATE',
+         'TIMESTAMP', 'VARCHAR']%s)",
+    literal_path(con, path),
+    paste(types, collapse = "")
+  )
+  return(sql)
+}
+
+#' Repair text in a Latin-1 file that is not Latin-1
+#'
+#' Some TSE files have a few cells in UTF-8, such as birthplaces in the 2008
+#' candidates. In UTF-8 an accented capital letter is the byte C3 and one from
+#' 80 to 9F, which Latin-1 reserves for control characters. This rewrites each
+#' pair as the Latin-1 letter and drops other bytes in that range. It reads the
+#' file in chunks, since the larger ones take several GB.
+#'
+#' @return `TRUE` if the file had such bytes and was rewritten.
+#' @noRd
+repair_latin1 <- function(path, chunk_size = 64 * 1024^2) {
+  repaired <- paste0(path, ".repaired")
+  withr::defer(delete_file(repaired))
+  found <- write_latin1(path, repaired, chunk_size)
+  if (found) {
+    file.rename(repaired, path)
+  }
+  return(found)
+}
+
+#' Copy a file, rewriting the bytes that are not Latin-1
+#' @return `TRUE` if there were any.
+#' @noRd
+write_latin1 <- function(from, to, chunk_size) {
+  input <- file(from, open = "rb")
+  withr::defer(close(input))
+  output <- file(to, open = "wb")
+  withr::defer(close(output))
+
+  found <- FALSE
+  lead <- as.raw(0xc3)
+  held <- raw()
+  repeat {
+    chunk <- readBin(input, "raw", n = chunk_size)
+    last <- length(chunk) == 0
+    bytes <- c(held, chunk)
+    held <- raw()
+    # A pair may fall across two chunks, so hold back a lead byte at the end.
+    if (!last && bytes[[length(bytes)]] == lead) {
+      held <- lead
+      bytes <- bytes[-length(bytes)]
+    }
+    control <- which(bytes >= as.raw(0x80) & bytes <= as.raw(0x9f))
+    if (length(control) > 0) {
+      found <- TRUE
+      paired <- control[control > 1]
+      paired <- paired[bytes[paired - 1] == lead]
+      bytes[paired - 1] <- as.raw(as.integer(bytes[paired]) + 0x40)
+      bytes <- bytes[-control]
+    }
+    writeBin(bytes, output)
+    if (last) {
+      break
+    }
+  }
+  return(found)
 }
 
 #' Stop if a converted file lacks the columns its reader needs

@@ -31,6 +31,10 @@ appear once per round.
 \code{\link[=read_votes_zone]{read_votes_zone()}} on \code{sq_candidato} and \code{nr_turno}, so runoff votes meet
 the runoff outcome. The case of \code{ds_cargo} differs between the two, as in
 \code{"GOVERNADOR"} here and \code{"Governador"} there, so do not join on it.
+
+\code{dt_nascimento} is a date, and is \code{NA} where TSE has no birth date or one
+that does not exist, such as 29/02/1961. Document numbers and codes padded
+with zeros, such as \code{nr_cpf_candidato} and \code{cd_cor_raca}, are text.
 }
 \examples{
 # Real TSE files, cut to two small municipalities, so this runs offline

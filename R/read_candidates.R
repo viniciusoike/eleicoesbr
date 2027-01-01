@@ -10,6 +10,10 @@
 #' the runoff outcome. The case of `ds_cargo` differs between the two, as in
 #' `"GOVERNADOR"` here and `"Governador"` there, so do not join on it.
 #'
+#' `dt_nascimento` is a date, and is `NA` where TSE has no birth date or one
+#' that does not exist, such as 29/02/1961. Document numbers and codes padded
+#' with zeros, such as `nr_cpf_candidato` and `cd_cor_raca`, are text.
+#'
 #' @param year Election year, from 1994 on.
 #' @param uf State abbreviation, or `"BR"` for president and vice-president.
 #'   `NULL`, the default, keeps all.

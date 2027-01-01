@@ -5,7 +5,7 @@
 #' section, with the address and coordinates of its polling place.
 #'
 #' TSE records missing coordinates as `-1`, and `lat` and `lon` return them
-#' as `NA`.
+#' as `NA`. `nr_latitude` and `nr_longitude` keep the `-1`.
 #'
 #' @param year Election year, from 2010 on.
 #' @inheritParams read_votes
@@ -52,10 +52,16 @@ read_polling_places <- function(
   }
   places <- filter_muni(places, code_muni, code_muni_tse)
 
+  # TSE writes a decimal comma in 2026 and a point in earlier years. DuckDB
+  # runs replace(), not base R.
   places <- dplyr::mutate(
     places,
-    lat = dplyr::na_if(as.numeric(.data$nr_latitude), -1),
-    lon = dplyr::na_if(as.numeric(.data$nr_longitude), -1)
+    nr_latitude = replace(as.character(.data$nr_latitude), ",", "."),
+    nr_longitude = replace(as.character(.data$nr_longitude), ",", "."),
+    nr_latitude = as.numeric(.data$nr_latitude),
+    nr_longitude = as.numeric(.data$nr_longitude),
+    lat = dplyr::na_if(.data$nr_latitude, -1),
+    lon = dplyr::na_if(.data$nr_longitude, -1)
   )
 
   return(maybe_collect(places, lazy))

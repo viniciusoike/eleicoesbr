@@ -15,6 +15,8 @@
 * The cache keeps only the Parquet copy of each file and deletes the TSE archive once the conversion succeeds. This includes archives you put in the cache folder yourself, so keep your own copies elsewhere.
 * `read_polling_places(2026)` now returns every state. TSE changed the layout of this archive, and 0.1.0 read only its first state. A 2026 file cached by 0.1.0 is detected and built again on the next read.
 * `read_votes()` now returns `tp_abrangencia` in the presidential file as text. It returned `FALSE` for every row, because TSE fills the column with `"F"` (federal). Files cached with this error are detected and built again on the next read.
+* `read_polling_places(2026)` now returns coordinates. TSE writes them with a decimal comma in 2026, and 0.1.0 returned `NA` for all of them. `nr_latitude` and `nr_longitude` are now numbers in every year.
+* Columns now have the same type in every year and state, so results can be stacked with `dplyr::bind_rows()`. In `read_votes()`, `sg_ue` was text in some files and a number in others, and is now always text. Files cached with the wrong types are built again on the next read.
 * A cache folder whose name has wildcards, such as `cache[TSE]`, no longer reads files from another folder that matches them.
 * Examples now run offline, on a small sample of the 2022 TSE files.
 

@@ -42,7 +42,7 @@ section, with the address and coordinates of its polling place.
 }
 \details{
 TSE records missing coordinates as \code{-1}, and \code{lat} and \code{lon} return them
-as \code{NA}.
+as \code{NA}. \code{nr_latitude} and \code{nr_longitude} keep the \code{-1}.
 }
 \examples{
 # Real TSE files, cut to two small municipalities, so this runs offline
