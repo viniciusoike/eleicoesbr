@@ -83,17 +83,15 @@ tse_url <- function(dataset, year, uf = NULL) {
 #' Parquet file while this one downloads or converts, a failure in either
 #' step returns that reader's file instead.
 #'
-#' Polling places cached by eleicoesbr 0.1.0 may cover a single state, and
-#' `drop_single_state()` deletes such a file first, so it is built again.
+#' eleicoesbr 0.1.0 cached some files incorrectly, and `drop_outdated()`
+#' deletes such a file first, so it is built again.
 #'
 #' @return Path to the Parquet file.
 #' @noRd
 tse_parquet <- function(dataset, year, uf = NULL) {
   parquet <- cache_path(dataset, year, uf, ext = "parquet")
   zip <- cache_path(dataset, year, uf, ext = "zip")
-  if (dataset == "polling_places") {
-    drop_single_state(parquet)
-  }
+  drop_outdated(parquet, dataset)
   if (file.exists(parquet)) {
     remove_archive(zip)
     return(parquet)
@@ -121,24 +119,24 @@ tse_parquet <- function(dataset, year, uf = NULL) {
   return(parquet)
 }
 
-#' Delete a national Parquet file that holds a single state
-#'
-#' eleicoesbr 0.1.0 converted the first CSV in an archive. Since 2026 the
-#' polling-place archive holds one CSV per state plus their union, so 0.1.0
-#' cached one state under the national name. A complete file has every state.
+#' Delete a Parquet file that an earlier version cached incorrectly
 #'
 #' Deletes the file before it is rebuilt, so that a failed download raises an
 #' error instead of falling back to it.
 #' @noRd
-drop_single_state <- function(parquet) {
-  if (!file.exists(parquet) || !is_single_state(parquet)) {
+drop_outdated <- function(parquet, dataset) {
+  if (!file.exists(parquet)) {
+    return(invisible(parquet))
+  }
+  problem <- outdated_problem(parquet, dataset)
+  if (is.null(problem)) {
     return(invisible(parquet))
   }
   if (!delete_file(parquet)) {
     cli::cli_abort(
       c(
-        "{.file {basename(parquet)}} in the cache holds only one state.",
-        "x" = "It is incomplete and could not be deleted.",
+        "{.file {basename(parquet)}} in the cache {problem}.",
+        "x" = "An earlier version of eleicoesbr saved it, and it could not be deleted.",
         "i" = "Delete it yourself, then read it again: {.path {parquet}}"
       ),
       class = "eleicoesbr_error_cache",
@@ -146,10 +144,40 @@ drop_single_state <- function(parquet) {
     )
   }
   cli::cli_inform(c(
-    "!" = "{.file {basename(parquet)}} in the cache held only one state.",
+    "!" = "{.file {basename(parquet)}} in the cache {problem}.",
     "i" = "An earlier version of eleicoesbr saved it. Building it again."
   ))
   return(invisible(parquet))
+}
+
+#' What is wrong with a cached Parquet file
+#'
+#' eleicoesbr 0.1.0 made two mistakes. It converted the first CSV in an
+#' archive, and since 2026 the polling-place archive holds one CSV per state
+#' plus their union, so it cached one state under the national name. It also
+#' let DuckDB read text columns with only "F" as logical.
+#'
+#' @return A phrase to follow the file name, or `NULL` if nothing is wrong.
+#' @noRd
+outdated_problem <- function(parquet, dataset) {
+  if (dataset == "polling_places" && is_single_state(parquet)) {
+    return("holds only one state")
+  }
+  if (has_logical(parquet)) {
+    return("has text saved as TRUE or FALSE")
+  }
+  return(NULL)
+}
+
+#' Does a Parquet file have logical columns?
+#'
+#' `csv_to_parquet()` never creates them.
+#' @noRd
+has_logical <- function(parquet) {
+  con <- duckdb_con()
+  sql <- paste(parquet_sql(con, parquet), "LIMIT 0")
+  columns <- DBI::dbGetQuery(con, sql)
+  return(any(vapply(columns, is.logical, logical(1))))
 }
 
 #' Do all rows of a Parquet file belong to one state?
@@ -329,9 +357,10 @@ archive_hint <- paste(
 
 #' Convert a CSV inside a TSE zip to Parquet
 #'
-#' TSE CSVs are Latin-1 and semicolon-separated. The CSV is extracted to a
-#' temporary folder and deleted afterwards, since the larger ones take
-#' several GB.
+#' TSE CSVs are Latin-1 and semicolon-separated. They have no logical columns,
+#' so the types DuckDB may guess leave out BOOLEAN. It would turn a column that
+#' holds only "F" (federal) into `FALSE`. The CSV is extracted to a temporary
+#' folder and deleted afterwards, since the larger ones take several GB.
 #'
 #' @param csv Names the CSV may have, from `tse_csv_names()`. The first one
 #'   in the archive is read.
@@ -360,7 +389,9 @@ csv_to_parquet <- function(zip, parquet, csv) {
   con <- duckdb_con()
   sql <- sprintf(
     "COPY (SELECT * FROM read_csv(%s, delim = ';', encoding = 'latin-1',
-       normalize_names = true, hive_partitioning = false))
+       normalize_names = true, hive_partitioning = false,
+       auto_type_candidates = ['BIGINT', 'DOUBLE', 'TIME', 'DATE',
+         'TIMESTAMP', 'VARCHAR']))
      TO %s (FORMAT parquet)",
     literal_path(con, file.path(tmp, csv)),
     DBI::dbQuoteString(con, parquet)
