@@ -52,9 +52,14 @@
   is now always text, so results from different states and years can be
   stacked. It was a number in files where no code starts with zero.
   Files cached with the wrong type are built again on the next read.
-- A file that is only partly extracted, such as when the disk fills up,
-  now raises an error. 0.1.0 could cache the partial data and return it
-  from then on.
+- A file that is damaged, or only partly extracted because the disk is
+  full, now raises an error. 0.1.0 could cache the wrong or partial data
+  and return it from then on.
+- A column with numbers in its first rows and text further down is now
+  read as text. Before, the file could not be read.
+- `round` now accepts a named value, such as `c(runoff = 2)`.
+- Lazy tables from a cache folder set as a relative path now work after
+  the working directory changes.
 - Errors about damaged files in the cache now name the file and say how
   to replace it.
 - A cache folder whose name has wildcards, such as `cache[TSE]`, no

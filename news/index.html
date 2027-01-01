@@ -57,7 +57,11 @@
 <code>read_polling_places(2026)</code> now returns coordinates. TSE writes them with a decimal comma in 2026, and 0.1.0 returned <code>NA</code> for all of them. <code>nr_latitude</code> and <code>nr_longitude</code> are now numbers in every year.</li>
 <li>
 <code>sg_ue</code> in <code><a href="../reference/read_votes.html">read_votes()</a></code> is now always text, so results from different states and years can be stacked. It was a number in files where no code starts with zero. Files cached with the wrong type are built again on the next read.</li>
-<li>A file that is only partly extracted, such as when the disk fills up, now raises an error. 0.1.0 could cache the partial data and return it from then on.</li>
+<li>A file that is damaged, or only partly extracted because the disk is full, now raises an error. 0.1.0 could cache the wrong or partial data and return it from then on.</li>
+<li>A column with numbers in its first rows and text further down is now read as text. Before, the file could not be read.</li>
+<li>
+<code>round</code> now accepts a named value, such as <code>c(runoff = 2)</code>.</li>
+<li>Lazy tables from a cache folder set as a relative path now work after the working directory changes.</li>
 <li>Errors about damaged files in the cache now name the file and say how to replace it.</li>
 <li>A cache folder whose name has wildcards, such as <code>cache[TSE]</code>, no longer reads files from another folder that matches them.</li>
 <li>Examples now run offline, on a small sample of the 2022 TSE files.</li>
