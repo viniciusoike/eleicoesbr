@@ -55,7 +55,7 @@ code.
 ## Details
 
 TSE records missing coordinates as `-1`, and `lat` and `lon` return them
-as `NA`.
+as `NA`. `nr_latitude` and `nr_longitude` keep the `-1`.
 
 ## Examples
 
@@ -80,7 +80,7 @@ read_polling_places(2022, round = 2, code_muni = 3507209)
 #> #   nr_zona <dbl>, nr_secao <dbl>, cd_tipo_secao_agregada <dbl>,
 #> #   ds_tipo_secao_agregada <chr>, nr_secao_principal <dbl>,
 #> #   nr_local_votacao <dbl>, nm_local_votacao <chr>, cd_tipo_local <dbl>,
-#> #   ds_tipo_local <chr>, ds_endereco <chr>, nm_bairro <chr>, nr_cep <dbl>,
+#> #   ds_tipo_local <chr>, ds_endereco <chr>, nm_bairro <chr>, nr_cep <chr>,
 #> #   nr_telefone_local <chr>, nr_latitude <dbl>, nr_longitude <dbl>,
 #> #   cd_situ_local_votacao <dbl>, ds_situ_local_votacao <chr>, …
 

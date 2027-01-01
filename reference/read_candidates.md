@@ -42,6 +42,11 @@ on `sq_candidato` and `nr_turno`, so runoff votes meet the runoff
 outcome. The case of `ds_cargo` differs between the two, as in
 `"GOVERNADOR"` here and `"Governador"` there, so do not join on it.
 
+`dt_nascimento` is a date, and is `NA` where TSE has no birth date or
+one that does not exist, such as 29/02/1961. Document numbers and codes
+padded with zeros, such as `nr_cpf_candidato` and `cd_cor_raca`, are
+text.
+
 ## Examples
 
 ``` r
@@ -75,7 +80,7 @@ read_candidates(2022, uf = "SP") |>
 #> #   tp_abrangencia <chr>, sg_uf <chr>, sg_ue <chr>, nm_ue <chr>,
 #> #   cd_cargo <dbl>, ds_cargo <chr>, sq_candidato <dbl>, nr_candidato <dbl>,
 #> #   nm_candidato <chr>, nm_urna_candidato <chr>, nm_social_candidato <chr>,
-#> #   nr_cpf_candidato <dbl>, nr_cnpj_candidato <dbl>, ds_email <chr>,
+#> #   nr_cpf_candidato <chr>, nr_cnpj_candidato <chr>, ds_email <chr>,
 #> #   cd_situacao_candidatura <dbl>, ds_situacao_candidatura <chr>,
 #> #   tp_agremiacao <chr>, nr_partido <dbl>, sg_partido <chr>, …
 

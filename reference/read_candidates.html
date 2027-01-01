@@ -80,6 +80,9 @@ TSE names in lowercase.</p>
 <code><a href="read_votes_zone.html">read_votes_zone()</a></code> on <code>sq_candidato</code> and <code>nr_turno</code>, so runoff votes meet
 the runoff outcome. The case of <code>ds_cargo</code> differs between the two, as in
 <code>"GOVERNADOR"</code> here and <code>"Governador"</code> there, so do not join on it.</p>
+<p><code>dt_nascimento</code> is a date, and is <code>NA</code> where TSE has no birth date or one
+that does not exist, such as 29/02/1961. Document numbers and codes padded
+with zeros, such as <code>nr_cpf_candidato</code> and <code>cd_cor_raca</code>, are text.</p>
     </div>
 
     <div class="section level2">
@@ -114,7 +117,7 @@ the runoff outcome. The case of <code>ds_cargo</code> differs between the two, a
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   tp_abrangencia &lt;chr&gt;, sg_uf &lt;chr&gt;, sg_ue &lt;chr&gt;, nm_ue &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   cd_cargo &lt;dbl&gt;, ds_cargo &lt;chr&gt;, sq_candidato &lt;dbl&gt;, nr_candidato &lt;dbl&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   nm_candidato &lt;chr&gt;, nm_urna_candidato &lt;chr&gt;, nm_social_candidato &lt;chr&gt;,</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   nr_cpf_candidato &lt;dbl&gt;, nr_cnpj_candidato &lt;dbl&gt;, ds_email &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   nr_cpf_candidato &lt;chr&gt;, nr_cnpj_candidato &lt;chr&gt;, ds_email &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   cd_situacao_candidatura &lt;dbl&gt;, ds_situacao_candidatura &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   tp_agremiacao &lt;chr&gt;, nr_partido &lt;dbl&gt;, sg_partido &lt;chr&gt;, …</span></span>
 <span class="r-in"><span></span></span>
