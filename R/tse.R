@@ -410,13 +410,13 @@ archive_hint <- paste(
 #' @noRd
 csv_to_parquet <- function(zip, parquet, csv) {
   files <- archive_files(zip)
-  found <- intersect(csv, files)
+  found <- intersect(csv, files$Name)
   if (length(found) == 0) {
     cli::cli_abort(
       c(
         "{.file {basename(zip)}} holds none of {.file {csv}}.",
         "i" = "TSE may have changed how it packs this file.",
-        "i" = "Archive contents: {.file {files}}",
+        "i" = "Archive contents: {.file {files$Name}}",
         "i" = archive_hint
       ),
       class = "eleicoesbr_error_archive",
@@ -426,7 +426,7 @@ csv_to_parquet <- function(zip, parquet, csv) {
   csv <- found[[1]]
 
   tmp <- withr::local_tempdir()
-  extract_csv(zip, csv, tmp)
+  extract_csv(zip, csv, tmp, size = files$Length[match(csv, files$Name)])
 
   cli::cli_inform(c("i" = "Converting {.file {csv}} to Parquet."))
   convert_csv(file.path(tmp, csv), parquet, zip)
@@ -551,7 +551,8 @@ csv_sql <- function(
 #' Some TSE files have a few cells in UTF-8, such as birthplaces in the 2008
 #' candidates, or could have quotes and dashes from Windows-1252. Both use the
 #' bytes 80 to 9F, which Latin-1 reserves for control characters and DuckDB
-#' rejects. Reads the file in chunks, since the larger ones take several GB.
+#' rejects. A file without these bytes stays as it is. Reads the file in
+#' chunks, since the larger ones take several GB.
 #'
 #' @param zip Archive the file came from, to name in errors.
 #' @return `TRUE` if the file had such bytes and was rewritten.
@@ -680,7 +681,7 @@ cp1252_utf8 <- lapply(
   function(code) if (is.na(code)) raw() else charToRaw(intToUtf8(code))
 )
 
-#' Names of the files in a zip archive
+#' Files in a zip archive, with their sizes
 #' @noRd
 archive_files <- function(zip) {
   files <- tryCatch(
@@ -697,21 +698,24 @@ archive_files <- function(zip) {
       )
     }
   )
-  return(files$Name)
+  return(files)
 }
 
 #' Extract a CSV from an archive, and stop if any of it is missing or damaged
 #'
-#' `zip::unzip()` checks the CSV against the checksum in the archive and fails if
-#' the disk fills up. `utils::unzip()` ignores the checksum and only warns about
-#' a full disk, so it can leave a CSV with changed values or missing rows.
+#' `zip::unzip()` checks the CSV against the checksum in the archive, which
+#' `utils::unzip()` ignores. It fails on a full disk, except when only the last
+#' few KB do not fit, so this also checks the size. Cut at the end of a line,
+#' the CSV would still convert.
+#'
+#' @param size Size of the CSV in bytes, as listed in the archive.
 #' @noRd
-extract_csv <- function(zip, csv, exdir) {
+extract_csv <- function(zip, csv, exdir, size) {
   tryCatch(
     zip::unzip(zip, files = csv, exdir = exdir),
     error = function(cnd) abort_incomplete(conditionMessage(cnd), zip)
   )
-  return(invisible(file.path(exdir, csv)))
+  return(check_size(file.path(exdir, csv), size, zip))
 }
 
 #' Stop if a file does not have the expected size in bytes

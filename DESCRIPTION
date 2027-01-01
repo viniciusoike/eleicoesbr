@@ -29,7 +29,7 @@ Imports:
     duckdb (>= 1.5.5),
     rlang,
     withr,
-    zip
+    zip (>= 2.3.0)
 Depends: 
     R (>= 4.2.0)
 LazyData: true

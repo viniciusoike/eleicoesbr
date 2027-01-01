@@ -380,6 +380,33 @@ test_that("a number column with text late in the file is read as text", {
   expect_equal(unique(votes$nm_municipio), "S\u00c3O PAULO")
 })
 
+# An archive of the 2008 candidates from the bytes of its CSV.
+write_candidates_zip <- function(bytes) {
+  tmp <- withr::local_tempdir()
+  name <- "consulta_cand_2008_BRASIL.csv"
+  writeBin(bytes, file.path(tmp, name))
+  zip_path <- cache_path("candidates", 2008, ext = "zip")
+  zip::zip(zip_path, name, root = tmp)
+  return(zip_path)
+}
+
+test_that("a file with both an encoding and a column type problem is read", {
+  local_cache()
+  header <- '"NR_TURNO";"SG_UF";"SQ_CANDIDATO";"NR_CANDIDATO";"NM_UE"\n'
+  quote_row <- c(
+    charToRaw('1;"SP";2;13;"D'),
+    as.raw(0x92),
+    charToRaw('OESTE"\n')
+  )
+  csv <- c(charToRaw(header), rep(charToRaw('1;"SP";1;13;"A"\n'), 30000))
+  csv <- c(csv, quote_row, charToRaw('1;"SP";3;"95A";"B"\n'))
+  write_candidates_zip(csv)
+  cands <- read_candidates(2008)
+  expect_equal(nrow(cands), 30002)
+  expect_equal(cands$nm_ue[cands$sq_candidato == 2], "D\u2019OESTE")
+  expect_equal(cands$nr_candidato[cands$sq_candidato == 3], "95A")
+})
+
 test_that("lazy tables survive a change of working directory", {
   local_cache()
   write_fixture_zip(fixture_votes, "votes", 2022, "BR")
@@ -446,6 +473,28 @@ test_that("a CSV that was not fully extracted is not cached", {
   expect_equal(list.files(dir), "votacao_secao_2022_BR.zip")
 })
 
+test_that("a CSV cut short without an error is not cached", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  # zip::unzip() says nothing when only the last few KB do not fit on the disk.
+  extract <- zip::unzip
+  local_mocked_bindings(
+    unzip = function(zipfile, files, exdir) {
+      extract(zipfile, files = files, exdir = exdir)
+      path <- file.path(exdir, files)
+      lines <- readLines(path, encoding = "latin1")
+      writeLines(utils::head(lines, -1), path, useBytes = TRUE)
+    },
+    .package = "zip"
+  )
+  expect_error(
+    read_votes(2022, uf = "BR"),
+    "bytes were written",
+    class = "eleicoesbr_error_archive"
+  )
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.zip")
+})
+
 test_that("damaged archives raise an archive error that says how to recover", {
   dir <- local_cache()
   zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
@@ -484,12 +533,7 @@ mixed_row <- charToRaw('1;"PB";1;"S')
 mixed_row <- c(mixed_row, as.raw(c(0xc3, 0x83)), charToRaw('O"\n'))
 
 write_mixed_zip <- function(rows) {
-  tmp <- withr::local_tempdir()
-  name <- "consulta_cand_2008_BRASIL.csv"
-  writeBin(c(mixed_header, rep(mixed_row, rows)), file.path(tmp, name))
-  zip_path <- cache_path("candidates", 2008, ext = "zip")
-  zip::zip(zip_path, name, root = tmp)
-  return(zip_path)
+  return(write_candidates_zip(c(mixed_header, rep(mixed_row, rows))))
 }
 
 test_that("a repaired CSV that was not fully written is not cached", {
