@@ -17,6 +17,7 @@
 * `read_votes()` now returns `tp_abrangencia` in the presidential file as text. It returned `FALSE` for every row, because TSE fills the column with `"F"` (federal). Files cached with this error are detected and built again on the next read.
 * A cache folder whose name has wildcards, such as `cache[TSE]`, no longer reads files from another folder that matches them.
 * Examples now run offline, on a small sample of the 2022 TSE files.
+* `eleicoesbr_cache_clear()` now counts only the files it deleted, and warns about the ones it could not delete.
 
 # eleicoesbr 0.1.0
 

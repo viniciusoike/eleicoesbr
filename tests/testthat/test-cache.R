@@ -72,3 +72,34 @@ test_that("eleicoesbr_cache_clear() reads the folder name literally", {
   expect_length(list.files(cache), 0)
   expect_equal(list.files(sibling), name)
 })
+
+test_that("eleicoesbr_cache_clear() reports only the files it deleted", {
+  dir <- local_cache()
+  deletable <- "votacao_secao_2022_SP.parquet"
+  locked <- "votacao_secao_2022_BR.parquet"
+  file.create(file.path(dir, c(deletable, locked)))
+  local_mocked_bindings(
+    delete_file = function(path) {
+      if (basename(path) != locked) {
+        file.remove(path)
+      }
+      invisible(!file.exists(path))
+    }
+  )
+  expect_warning(
+    expect_message(eleicoesbr_cache_clear(), "Removed 1 file "),
+    locked
+  )
+  expect_equal(list.files(dir), locked)
+})
+
+test_that("eleicoesbr_cache_clear() does not warn when it deletes every file", {
+  dir <- local_cache()
+  file.create(file.path(dir, "votacao_secao_2022_SP.parquet"))
+  expect_no_warning(
+    expect_message(eleicoesbr_cache_clear(), "Removed 1 file ")
+  )
+  expect_no_warning(
+    expect_message(eleicoesbr_cache_clear(), "Removed 0 files ")
+  )
+})
