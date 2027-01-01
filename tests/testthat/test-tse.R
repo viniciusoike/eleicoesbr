@@ -347,9 +347,90 @@ test_that("repair_latin1() gives the same result for any chunk size", {
   path <- withr::local_tempfile()
   for (chunk_size in c(1, 2, 3, 5, 100)) {
     writeBin(bytes, path)
-    expect_true(repair_latin1(path, chunk_size))
+    expect_true(repair_latin1(path, "any.zip", chunk_size))
     expect_equal(readBin(path, "raw", n = 100), fixed)
-    expect_false(repair_latin1(path, chunk_size))
+    expect_false(repair_latin1(path, "any.zip", chunk_size))
     expect_equal(readBin(path, "raw", n = 100), fixed)
   }
+})
+
+# Change the bytes of a file in place. `at` counts from 1.
+overwrite_bytes <- function(path, at, bytes) {
+  content <- readBin(path, "raw", n = file.size(path))
+  content[at + seq_along(bytes) - 1] <- bytes
+  writeBin(content, path)
+  return(invisible(path))
+}
+
+test_that("a CSV that was not fully extracted is not cached", {
+  dir <- local_cache()
+  zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  # The archive's own listing says the CSV is longer than what unzip() writes,
+  # as when the disk fills up at the end of a line. The listing entry starts
+  # with PK 01 02, and the size is 24 bytes into it.
+  content <- readBin(zip, "raw", n = file.size(zip))
+  entry <- grepRaw(as.raw(c(0x50, 0x4b, 0x01, 0x02)), content, fixed = TRUE)
+  overwrite_bytes(zip, entry + 24, as.raw(c(0xff, 0xff)))
+  for (attempt in 1:2) {
+    expect_error(
+      suppressWarnings(read_votes(2022, uf = "BR")),
+      "not fully extracted",
+      class = "eleicoesbr_error_archive"
+    )
+  }
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.zip")
+})
+
+test_that("damaged archives raise an archive error that says how to recover", {
+  dir <- local_cache()
+  zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  intact <- readBin(zip, "raw", n = file.size(zip))
+  # Cut in half, so it does not open
+  writeBin(intact[seq_len(length(intact) / 2)], zip)
+  expect_error(read_votes(2022, uf = "BR"), class = "eleicoesbr_error_archive")
+  expect_error(read_votes(2022, uf = "BR"), "eleicoesbr_cache_clear")
+  # It opens, but the compressed data is damaged
+  writeBin(intact, zip)
+  overwrite_bytes(zip, 120, raw(60))
+  expect_no_warning(
+    expect_error(
+      read_votes(2022, uf = "BR"),
+      class = "eleicoesbr_error_archive"
+    )
+  )
+  expect_error(read_votes(2022, uf = "BR"), "eleicoesbr_cache_clear")
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.zip")
+})
+
+test_that("a damaged Parquet file raises a cache error and is kept", {
+  dir <- local_cache()
+  parquet <- cache_path("votes", 2022, "BR", ext = "parquet")
+  writeLines("not a Parquet file {1}", parquet)
+  expect_error(read_votes(2022, uf = "BR"), class = "eleicoesbr_error_cache")
+  expect_error(read_votes(2022, uf = "BR"), "votacao_secao_2022_BR.parquet")
+  expect_error(read_votes(2022, uf = "BR"), "eleicoesbr_cache_clear")
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.parquet")
+})
+
+test_that("a repaired CSV that was not fully written is not cached", {
+  dir <- local_cache()
+  csv <- withr::local_tempdir()
+  name <- "consulta_cand_2008_BRASIL.csv"
+  row <- c(charToRaw('1;"PB";1;"S'), as.raw(c(0xc3, 0x83)), charToRaw('O"\n'))
+  header <- charToRaw('"NR_TURNO";"SG_UF";"SQ_CANDIDATO";"NM_UE"\n')
+  writeBin(c(header, rep(row, 10)), file.path(csv, name))
+  zip_path <- cache_path("candidates", 2008, ext = "zip")
+  withr::with_dir(csv, utils::zip(zip_path, name, flags = "-q"))
+  rewrite <- write_latin1
+  local_mocked_bindings(
+    write_latin1 = function(from, to, chunk_size) {
+      dropped <- rewrite(from, to, chunk_size)
+      # The disk fills up at the end of the fifth row.
+      fixed <- readBin(to, "raw", n = length(header) + 5 * (length(row) - 1))
+      writeBin(fixed, to)
+      return(dropped)
+    }
+  )
+  expect_error(read_candidates(2008), class = "eleicoesbr_error_archive")
+  expect_equal(list.files(dir), "consulta_cand_2008.zip")
 })

@@ -144,7 +144,10 @@ drop_outdated <- function(parquet, dataset) {
   if (!file.exists(parquet)) {
     return(invisible(parquet))
   }
-  problem <- outdated_problem(parquet, dataset)
+  problem <- tryCatch(
+    outdated_problem(parquet, dataset),
+    error = function(cnd) abort_unreadable(parquet, cnd)
+  )
   if (is.null(problem)) {
     return(invisible(parquet))
   }
@@ -164,6 +167,24 @@ drop_outdated <- function(parquet, dataset) {
     "i" = "An earlier version of eleicoesbr saved it. Building it again."
   ))
   return(invisible(parquet))
+}
+
+#' Error for a cached Parquet file that DuckDB cannot open
+#'
+#' Keeps the file, since the cause may be temporary, such as a drive that
+#' disconnects, and some files take long to download again.
+#' @noRd
+abort_unreadable <- function(parquet, cnd) {
+  reason <- strsplit(conditionMessage(cnd), "\n", fixed = TRUE)[[1]][[1]]
+  cli::cli_abort(
+    c(
+      "Could not read {.file {basename(parquet)}} from the cache.",
+      "x" = "{reason}",
+      "i" = "The file may be damaged. To download it again, delete {.path {parquet}}, or empty the cache with {.fun eleicoesbr_cache_clear}."
+    ),
+    class = "eleicoesbr_error_cache",
+    call = NULL
+  )
 }
 
 #' What is wrong with a cached Parquet file
@@ -384,14 +405,14 @@ archive_hint <- paste(
 #'   in the archive is read.
 #' @noRd
 csv_to_parquet <- function(zip, parquet, csv) {
-  files <- utils::unzip(zip, list = TRUE)$Name
-  found <- intersect(csv, files)
+  files <- archive_files(zip)
+  found <- intersect(csv, files$Name)
   if (length(found) == 0) {
     cli::cli_abort(
       c(
         "{.file {basename(zip)}} holds none of {.file {csv}}.",
         "i" = "TSE may have changed how it packs this file.",
-        "i" = "Archive contents: {.file {files}}",
+        "i" = "Archive contents: {.file {files$Name}}",
         "i" = archive_hint
       ),
       class = "eleicoesbr_error_archive",
@@ -401,14 +422,14 @@ csv_to_parquet <- function(zip, parquet, csv) {
   csv <- found[[1]]
 
   tmp <- withr::local_tempdir()
-  utils::unzip(zip, files = csv, exdir = tmp)
+  extract_csv(zip, csv, tmp, size = files$Length[match(csv, files$Name)])
 
   cli::cli_inform(c("i" = "Converting {.file {csv}} to Parquet."))
   path <- file.path(tmp, csv)
   tryCatch(
     write_parquet(path, parquet),
     error = function(cnd) {
-      if (!repair_latin1(path)) {
+      if (!repair_latin1(path, zip)) {
         rlang::cnd_signal(cnd)
       }
       write_parquet(path, parquet)
@@ -477,20 +498,23 @@ csv_sql <- function(con, path, as_text = character()) {
 #' pair as the Latin-1 letter and drops other bytes in that range. It reads the
 #' file in chunks, since the larger ones take several GB.
 #'
+#' @param zip Archive the file came from, to name in errors.
 #' @return `TRUE` if the file had such bytes and was rewritten.
 #' @noRd
-repair_latin1 <- function(path, chunk_size = 64 * 1024^2) {
+repair_latin1 <- function(path, zip, chunk_size = 64 * 1024^2) {
   repaired <- paste0(path, ".repaired")
   withr::defer(delete_file(repaired))
-  found <- write_latin1(path, repaired, chunk_size)
-  if (found) {
-    file.rename(repaired, path)
+  dropped <- write_latin1(path, repaired, chunk_size)
+  if (dropped == 0) {
+    return(FALSE)
   }
-  return(found)
+  check_size(repaired, size = file.size(path) - dropped, zip)
+  file.rename(repaired, path)
+  return(TRUE)
 }
 
 #' Copy a file, rewriting the bytes that are not Latin-1
-#' @return `TRUE` if there were any.
+#' @return How many bytes it dropped, one for each byte or pair rewritten.
 #' @noRd
 write_latin1 <- function(from, to, chunk_size) {
   input <- file(from, open = "rb")
@@ -498,7 +522,7 @@ write_latin1 <- function(from, to, chunk_size) {
   output <- file(to, open = "wb")
   withr::defer(close(output))
 
-  found <- FALSE
+  dropped <- 0
   lead <- as.raw(0xc3)
   held <- raw()
   repeat {
@@ -513,7 +537,7 @@ write_latin1 <- function(from, to, chunk_size) {
     }
     control <- which(bytes >= as.raw(0x80) & bytes <= as.raw(0x9f))
     if (length(control) > 0) {
-      found <- TRUE
+      dropped <- dropped + length(control)
       paired <- control[control > 1]
       paired <- paired[bytes[paired - 1] == lead]
       bytes[paired - 1] <- as.raw(as.integer(bytes[paired]) + 0x40)
@@ -524,7 +548,77 @@ write_latin1 <- function(from, to, chunk_size) {
       break
     }
   }
-  return(found)
+  return(dropped)
+}
+
+#' Files in a zip archive, with their sizes
+#' @noRd
+archive_files <- function(zip) {
+  files <- tryCatch(
+    utils::unzip(zip, list = TRUE),
+    error = function(cnd) {
+      cli::cli_abort(
+        c(
+          "Could not open {.file {basename(zip)}}.",
+          "i" = "The archive may be damaged.",
+          "i" = archive_hint
+        ),
+        class = "eleicoesbr_error_archive",
+        call = NULL
+      )
+    }
+  )
+  return(files)
+}
+
+#' Extract a CSV from an archive, and stop if part of it is missing
+#'
+#' When the disk fills up or the archive is damaged, `unzip()` leaves a partial
+#' file and only warns. Cut at the end of a line, that file would still convert.
+#'
+#' @param size Size of the CSV in bytes, as listed in the archive.
+#' @noRd
+extract_csv <- function(zip, csv, exdir, size) {
+  problems <- character()
+  withCallingHandlers(
+    utils::unzip(zip, files = csv, exdir = exdir),
+    warning = function(cnd) {
+      problems <<- c(problems, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  if (length(problems) > 0) {
+    abort_incomplete(problems[[1]], zip)
+  }
+  return(check_size(file.path(exdir, csv), size, zip))
+}
+
+#' Stop if a file does not have the expected size in bytes
+#' @noRd
+check_size <- function(path, size, zip) {
+  written <- file.size(path)
+  if (!isTRUE(written == size)) {
+    sizes <- format(c(written, size), big.mark = ",", trim = TRUE)
+    reason <- paste(sizes[[1]], "of", sizes[[2]], "bytes were written.")
+    abort_incomplete(reason, zip)
+  }
+  return(invisible(path))
+}
+
+#' Error for a CSV that was only partly written to the temporary folder
+#' @noRd
+abort_incomplete <- function(reason, zip) {
+  cli::cli_abort(
+    c(
+      "The CSV in {.file {basename(zip)}} was not fully extracted.",
+      "x" = "{reason}",
+      "i" = "The disk may be full. The larger files need several GB in {.path {tempdir()}}.",
+      "i" = "The archive may also be damaged.",
+      "i" = archive_hint
+    ),
+    class = "eleicoesbr_error_archive",
+    call = NULL
+  )
 }
 
 #' Stop if a converted file lacks the columns its reader needs
