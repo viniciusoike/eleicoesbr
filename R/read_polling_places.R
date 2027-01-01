@@ -47,9 +47,7 @@ read_polling_places <- function(
   path <- tse_parquet("polling_places", year)
   places <- add_code_muni(parquet_tbl(path))
 
-  if (!is.null(round)) {
-    places <- dplyr::filter(places, .data$nr_turno == !!round)
-  }
+  places <- filter_value(places, "nr_turno", round)
   places <- filter_muni(places, code_muni, code_muni_tse)
 
   # TSE writes a decimal comma in 2026 and a point in earlier years. DuckDB

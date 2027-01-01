@@ -107,16 +107,26 @@ test_that("read_candidates() reads Latin-1 files with some UTF-8 text", {
     ),
     c(charToRaw('1;"SP";2;"S'), as.raw(0xc3), charToRaw('O PAULO"\n')),
     c(charToRaw('1;"RJ";3;"F'), as.raw(c(0xc1, 0x81)), charToRaw('TIMA"\n')),
-    c(charToRaw('1;"SP";4;"Avar'), as.raw(c(0xc3, 0xa9)), charToRaw('"\n'))
+    c(charToRaw('1;"SP";4;"Avar'), as.raw(c(0xc3, 0xa9)), charToRaw('"\n')),
+    c(charToRaw('1;"SP";5;"D'), as.raw(0x92), charToRaw('OESTE"\n'))
   )
   tmp <- withr::local_tempdir()
   name <- "consulta_cand_2008_BRASIL.csv"
   writeBin(csv, file.path(tmp, name))
   zip_path <- cache_path("candidates", 2008, ext = "zip")
-  withr::with_dir(tmp, utils::zip(zip_path, name, flags = "-q"))
+  zip::zip(zip_path, name, root = tmp)
   cands <- dplyr::arrange(read_candidates(2008), .data$sq_candidato)
   expect_equal(
     cands$nm_municipio_nascimento,
-    c("SÃO MAMEDE", "SÃO PAULO", "FÁTIMA", "Avaré")
+    c("SÃO MAMEDE", "SÃO PAULO", "FÁTIMA", "Avaré", "D\u2019OESTE")
+  )
+})
+
+test_that("read_candidates() accepts a named uf", {
+  local_cache()
+  write_fixture_archive(fixture_candidates, "candidates", 2022)
+  expect_equal(
+    read_candidates(2022, uf = c(state = "SP")),
+    read_candidates(2022, uf = "SP")
   )
 })

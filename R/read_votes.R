@@ -62,9 +62,7 @@ read_votes <- function(
   path <- tse_parquet("votes", year, uf)
   votes <- add_code_muni(parquet_tbl(path))
 
-  if (!is.null(round)) {
-    votes <- dplyr::filter(votes, .data$nr_turno == !!round)
-  }
+  votes <- filter_value(votes, "nr_turno", round)
   votes <- filter_muni(votes, code_muni, code_muni_tse)
 
   return(maybe_collect(votes, lazy))

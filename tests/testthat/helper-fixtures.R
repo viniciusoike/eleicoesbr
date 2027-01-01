@@ -17,7 +17,7 @@ write_fixture_archive <- function(csvs, dataset, year, uf = NULL) {
     writeLines(csvs[[name]], con)
     close(con)
   }
-  withr::with_dir(tmp, utils::zip(zip_path, names(csvs), flags = "-q"))
+  zip::zip(zip_path, names(csvs), root = tmp)
   return(zip_path)
 }
 
