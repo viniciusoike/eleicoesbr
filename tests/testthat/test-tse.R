@@ -337,3 +337,34 @@ test_that("a by-state archive without a CSV named after it raises an error", {
   )
   expect_false(any(grepl("parquet", list.files(dir))))
 })
+
+test_that("repair_latin1() gives the same result for any chunk size", {
+  bytes <- c(charToRaw("S"), as.raw(c(0xc3, 0x83)), charToRaw("O;S"))
+  bytes <- c(bytes, as.raw(0xc3), charToRaw("O;F"), as.raw(c(0xc1, 0x81)))
+  bytes <- c(bytes, charToRaw("T"), as.raw(0xc3))
+  fixed <- as.raw(c(0x53, 0xc3, 0x4f, 0x3b, 0x53, 0xc3, 0x4f, 0x3b))
+  fixed <- c(fixed, as.raw(c(0x46, 0xc1, 0x54, 0xc3)))
+  path <- withr::local_tempfile()
+  for (chunk_size in c(1, 2, 3, 5, 100)) {
+    writeBin(bytes, path)
+    expect_true(repair_latin1(path, chunk_size))
+    expect_equal(readBin(path, "raw", n = 100), fixed)
+    expect_false(repair_latin1(path, chunk_size))
+    expect_equal(readBin(path, "raw", n = 100), fixed)
+  }
+})
+
+test_that("an encoding error is reported when the file cannot be repaired", {
+  dir <- local_cache()
+  csv <- withr::local_tempdir()
+  name <- "consulta_cand_2008_BRASIL.csv"
+  row <- c(charToRaw('1;"PB";1;"S'), as.raw(c(0xc3, 0x83)), charToRaw('O"\n'))
+  header <- charToRaw('"NR_TURNO";"SG_UF";"SQ_CANDIDATO";"NM_UE"\n')
+  writeBin(c(header, row), file.path(csv, name))
+  zip_path <- cache_path("candidates", 2008, ext = "zip")
+  withr::with_dir(csv, utils::zip(zip_path, name, flags = "-q"))
+  # Another program holds the CSV, so it cannot be replaced.
+  local_mocked_bindings(replace_file = function(from, to) FALSE)
+  expect_error(read_candidates(2008), "latin-1")
+  expect_equal(list.files(dir), "consulta_cand_2008.zip")
+})

@@ -16,6 +16,25 @@ test_that("read_polling_places() turns TSE's -1 coordinates into NA", {
   expect_true(is.na(missing$lon))
 })
 
+test_that("read_polling_places() reads coordinates with a decimal comma", {
+  local_cache()
+  # TSE writes 2026 coordinates as "-23,56", and earlier years as "-23.56".
+  comma <- gsub('"(-?[0-9]+)\\.([0-9]+)"', '"\\1,\\2"', fixture_places)
+  write_fixture_zip(comma, "polling_places", 2026)
+  write_fixture_zip(fixture_places, "polling_places", 2022)
+  coordinates <- c("nr_latitude", "nr_longitude", "lat", "lon")
+  with_comma <- read_polling_places(2026)[coordinates]
+  with_point <- read_polling_places(2022)[coordinates]
+  expect_equal(with_comma, with_point)
+  expect_setequal(with_comma$lat, c(-23.56, NA, -9.82, 27.72))
+  expect_setequal(with_comma$lon, c(-46.65, NA, -66.88, 85.33))
+  # And from the cached Parquet file, as a lazy table
+  places <- read_polling_places(2026, code_muni_tse = 1120, lazy = TRUE)
+  places <- dplyr::collect(places)
+  expect_equal(places$lat, -9.82)
+  expect_equal(places$lon, -66.88)
+})
+
 test_that("read_polling_places() filters by round and municipality", {
   local_cache()
   write_fixture_zip(fixture_places, "polling_places", 2022)
