@@ -39,6 +39,11 @@
 - `read_polling_places(2026)` now returns every state. TSE changed the
   layout of this archive, and 0.1.0 read only its first state. A 2026
   file cached by 0.1.0 is detected and built again on the next read.
+- [`read_votes()`](https://viniciusoike.github.io/eleicoesbr/reference/read_votes.md)
+  now returns `tp_abrangencia` in the presidential file as text. It
+  returned `FALSE` for every row, because TSE fills the column with
+  `"F"` (federal). Files cached with this error are detected and built
+  again on the next read.
 - A cache folder whose name has wildcards, such as `cache[TSE]`, no
   longer reads files from another folder that matches them.
 - Examples now run offline, on a small sample of the 2022 TSE files.

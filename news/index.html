@@ -51,6 +51,8 @@
 <li>The cache keeps only the Parquet copy of each file and deletes the TSE archive once the conversion succeeds. This includes archives you put in the cache folder yourself, so keep your own copies elsewhere.</li>
 <li>
 <code>read_polling_places(2026)</code> now returns every state. TSE changed the layout of this archive, and 0.1.0 read only its first state. A 2026 file cached by 0.1.0 is detected and built again on the next read.</li>
+<li>
+<code><a href="../reference/read_votes.html">read_votes()</a></code> now returns <code>tp_abrangencia</code> in the presidential file as text. It returned <code>FALSE</code> for every row, because TSE fills the column with <code>"F"</code> (federal). Files cached with this error are detected and built again on the next read.</li>
 <li>A cache folder whose name has wildcards, such as <code>cache[TSE]</code>, no longer reads files from another folder that matches them.</li>
 <li>Examples now run offline, on a small sample of the 2022 TSE files.</li>
 </ul></div>

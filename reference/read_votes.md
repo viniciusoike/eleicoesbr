@@ -93,7 +93,7 @@ read_votes(2022, uf = "BR", round = 2, code_muni = 3507209)
 #> 15 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
 #> 16 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
 #> # ℹ 21 more variables: cd_eleicao <dbl>, ds_eleicao <chr>, dt_eleicao <date>,
-#> #   tp_abrangencia <lgl>, sg_uf <chr>, sg_ue <chr>, nm_ue <chr>,
+#> #   tp_abrangencia <chr>, sg_uf <chr>, sg_ue <chr>, nm_ue <chr>,
 #> #   cd_municipio <int>, code_muni <int>, nm_municipio <chr>, nr_zona <dbl>,
 #> #   nr_secao <dbl>, cd_cargo <dbl>, ds_cargo <chr>, nr_votavel <dbl>,
 #> #   nm_votavel <chr>, qt_votos <dbl>, nr_local_votacao <dbl>,
@@ -121,7 +121,7 @@ read_votes(2022, uf = "BR", round = 2, code_muni_tse = 62430)
 #> 15 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
 #> 16 2022-11-01 57925 secs        2022               2 ELEIÇÃO ORDINÁRIA        2
 #> # ℹ 21 more variables: cd_eleicao <dbl>, ds_eleicao <chr>, dt_eleicao <date>,
-#> #   tp_abrangencia <lgl>, sg_uf <chr>, sg_ue <chr>, nm_ue <chr>,
+#> #   tp_abrangencia <chr>, sg_uf <chr>, sg_ue <chr>, nm_ue <chr>,
 #> #   cd_municipio <int>, code_muni <int>, nm_municipio <chr>, nr_zona <dbl>,
 #> #   nr_secao <dbl>, cd_cargo <dbl>, ds_cargo <chr>, nr_votavel <dbl>,
 #> #   nm_votavel <chr>, qt_votos <dbl>, nr_local_votacao <dbl>,
