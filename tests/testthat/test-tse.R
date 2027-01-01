@@ -364,20 +364,85 @@ test_that("a by-state archive without a CSV named after it raises an error", {
   expect_false(any(grepl("parquet", list.files(dir))))
 })
 
-test_that("repair_latin1() gives the same result for any chunk size", {
-  bytes <- c(charToRaw("S"), as.raw(c(0xc3, 0x83)), charToRaw("O;S"))
-  bytes <- c(bytes, as.raw(0xc3), charToRaw("O;F"), as.raw(c(0xc1, 0x81)))
-  bytes <- c(bytes, charToRaw("T"), as.raw(0xc3))
-  fixed <- as.raw(c(0x53, 0xc3, 0x4f, 0x3b, 0x53, 0xc3, 0x4f, 0x3b))
-  fixed <- c(fixed, as.raw(c(0x46, 0xc1, 0x54, 0xc3)))
+test_that("repair_encoding() gives the same result for any chunk size", {
+  # Latin-1 letters, UTF-8 letters and dashes, Windows-1252 quotes, and a byte
+  # (81) that none of them uses, which is dropped. A lead byte ends the file.
+  bytes <- c(
+    c(charToRaw("S"), as.raw(0xc3), charToRaw("O;")),
+    c(charToRaw("S"), as.raw(c(0xc3, 0x83)), charToRaw("O;")),
+    c(charToRaw("1"), as.raw(c(0xc2, 0xba)), charToRaw(";1"), as.raw(0xba)),
+    c(charToRaw(";A"), as.raw(0x96), charToRaw("B;D"), as.raw(0x92)),
+    c(charToRaw("A;"), as.raw(c(0xe2, 0x80, 0x93)), charToRaw(";F")),
+    c(as.raw(c(0xc1, 0x81)), charToRaw("T;"), as.raw(0xe2), charToRaw("M;")),
+    as.raw(0xc3)
+  )
+  fixed <- "S\u00c3O;S\u00c3O;1\u00ba;1\u00ba;A\u2013B;D\u2019A;\u2013;F\u00c1T;\u00e2M;\u00c3"
   path <- withr::local_tempfile()
   for (chunk_size in c(1, 2, 3, 5, 100)) {
     writeBin(bytes, path)
-    expect_true(repair_latin1(path, "any.zip", chunk_size))
-    expect_equal(readBin(path, "raw", n = 100), fixed)
-    expect_false(repair_latin1(path, "any.zip", chunk_size))
-    expect_equal(readBin(path, "raw", n = 100), fixed)
+    expect_true(repair_encoding(path, "any.zip", chunk_size))
+    expect_equal(readBin(path, "raw", n = 100), charToRaw(fixed))
   }
+})
+
+test_that("repair_encoding() leaves a valid Latin-1 file alone", {
+  bytes <- c(charToRaw("S"), as.raw(0xc3), charToRaw("O"))
+  path <- withr::local_tempfile()
+  writeBin(bytes, path)
+  expect_false(repair_encoding(path, "any.zip"))
+  expect_equal(readBin(path, "raw", n = 100), bytes)
+})
+
+test_that("a number column with text late in the file is read as text", {
+  local_cache()
+  # DuckDB guesses the type from the first 20,480 rows.
+  csv <- c('"NR_TURNO";"NR_VOTAVEL";"NM_MUNICIPIO";"CD_MUNICIPIO"')
+  csv <- c(csv, rep('1;"13";"S\u00c3O PAULO";71072', 30000))
+  csv <- c(csv, '1;"95A";"S\u00c3O PAULO";71072')
+  write_fixture_zip(csv, "votes", 2022, "BR")
+  votes <- read_votes(2022, uf = "BR")
+  expect_equal(unique(votes$nr_votavel), c("13", "95A"))
+  expect_equal(nrow(votes), 30001)
+  expect_equal(unique(votes$nm_municipio), "S\u00c3O PAULO")
+})
+
+# An archive of the 2008 candidates from the bytes of its CSV.
+write_candidates_zip <- function(bytes) {
+  tmp <- withr::local_tempdir()
+  name <- "consulta_cand_2008_BRASIL.csv"
+  writeBin(bytes, file.path(tmp, name))
+  zip_path <- cache_path("candidates", 2008, ext = "zip")
+  zip::zip(zip_path, name, root = tmp)
+  return(zip_path)
+}
+
+test_that("a file with both an encoding and a column type problem is read", {
+  local_cache()
+  header <- '"NR_TURNO";"SG_UF";"SQ_CANDIDATO";"NR_CANDIDATO";"NM_UE"\n'
+  quote_row <- c(
+    charToRaw('1;"SP";2;13;"D'),
+    as.raw(0x92),
+    charToRaw('OESTE"\n')
+  )
+  csv <- c(charToRaw(header), rep(charToRaw('1;"SP";1;13;"A"\n'), 30000))
+  csv <- c(csv, quote_row, charToRaw('1;"SP";3;"95A";"B"\n'))
+  write_candidates_zip(csv)
+  cands <- read_candidates(2008)
+  expect_equal(nrow(cands), 30002)
+  expect_equal(cands$nm_ue[cands$sq_candidato == 2], "D\u2019OESTE")
+  expect_equal(cands$nr_candidato[cands$sq_candidato == 3], "95A")
+})
+
+test_that("lazy tables survive a change of working directory", {
+  local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  withr::local_dir(dirname(cache_dir()))
+  withr::local_options(eleicoesbr.cache_dir = basename(cache_dir()))
+  new <- read_votes(2022, uf = "BR", lazy = TRUE)
+  cached <- read_votes(2022, uf = "BR", lazy = TRUE)
+  withr::local_dir(withr::local_tempdir())
+  expect_equal(nrow(dplyr::collect(new)), 6)
+  expect_equal(nrow(dplyr::collect(cached)), 6)
 })
 
 # Change the bytes of a file in place. `at` counts from 1.
@@ -388,12 +453,36 @@ overwrite_bytes <- function(path, at, bytes) {
   return(invisible(path))
 }
 
+test_that("an archive with one damaged byte is not read", {
+  dir <- local_cache()
+  # Stored without compression, a changed byte still gives a valid CSV of the
+  # same size. Only the checksum in the archive tells them apart.
+  tmp <- withr::local_tempdir()
+  name <- "votacao_secao_2022_BR.csv"
+  writeLines(
+    iconv(fixture_votes, "UTF-8", "latin1"),
+    file.path(tmp, name),
+    useBytes = TRUE
+  )
+  zip <- cache_path("votes", 2022, "BR", ext = "zip")
+  zip::zip(zip, name, root = tmp, compression_level = 0)
+  content <- readBin(zip, "raw", n = file.size(zip))
+  votes_at <- grepRaw("120;1015", content, fixed = TRUE)
+  overwrite_bytes(zip, votes_at, charToRaw("9"))
+  expect_error(
+    read_votes(2022, uf = "BR"),
+    "not fully extracted",
+    class = "eleicoesbr_error_archive"
+  )
+  expect_equal(list.files(dir), basename(zip))
+})
+
 test_that("a CSV that was not fully extracted is not cached", {
   dir <- local_cache()
   zip <- write_fixture_zip(fixture_votes, "votes", 2022, "BR")
-  # The archive says the CSV is longer than what unzip() writes, as when the
-  # disk fills up at the end of a line. It has the size in two places: 22 bytes
-  # into the entry (PK 03 04) and 24 bytes into the listing (PK 01 02).
+  # The archive says the CSV is longer than what is in it. It has the size in
+  # two places: 22 bytes into the entry (PK 03 04) and 24 bytes into the listing
+  # (PK 01 02).
   content <- readBin(zip, "raw", n = file.size(zip))
   listing <- grepRaw(as.raw(c(0x50, 0x4b, 0x01, 0x02)), content, fixed = TRUE)
   overwrite_bytes(zip, 1 + 22, as.raw(c(0xff, 0xff)))
@@ -402,11 +491,33 @@ test_that("a CSV that was not fully extracted is not cached", {
     expect_no_warning(
       expect_error(
         read_votes(2022, uf = "BR"),
-        "bytes were written",
+        "not fully extracted",
         class = "eleicoesbr_error_archive"
       )
     )
   }
+  expect_equal(list.files(dir), "votacao_secao_2022_BR.zip")
+})
+
+test_that("a CSV cut short without an error is not cached", {
+  dir <- local_cache()
+  write_fixture_zip(fixture_votes, "votes", 2022, "BR")
+  # zip::unzip() says nothing when only the last few KB do not fit on the disk.
+  extract <- zip::unzip
+  local_mocked_bindings(
+    unzip = function(zipfile, files, exdir) {
+      extract(zipfile, files = files, exdir = exdir)
+      path <- file.path(exdir, files)
+      lines <- readLines(path, encoding = "latin1")
+      writeLines(utils::head(lines, -1), path, useBytes = TRUE)
+    },
+    .package = "zip"
+  )
+  expect_error(
+    read_votes(2022, uf = "BR"),
+    "bytes were written",
+    class = "eleicoesbr_error_archive"
+  )
   expect_equal(list.files(dir), "votacao_secao_2022_BR.zip")
 })
 
@@ -448,25 +559,20 @@ mixed_row <- charToRaw('1;"PB";1;"S')
 mixed_row <- c(mixed_row, as.raw(c(0xc3, 0x83)), charToRaw('O"\n'))
 
 write_mixed_zip <- function(rows) {
-  tmp <- withr::local_tempdir()
-  name <- "consulta_cand_2008_BRASIL.csv"
-  writeBin(c(mixed_header, rep(mixed_row, rows)), file.path(tmp, name))
-  zip_path <- cache_path("candidates", 2008, ext = "zip")
-  withr::with_dir(tmp, utils::zip(zip_path, name, flags = "-q"))
-  return(zip_path)
+  return(write_candidates_zip(c(mixed_header, rep(mixed_row, rows))))
 }
 
 test_that("a repaired CSV that was not fully written is not cached", {
   dir <- local_cache()
   write_mixed_zip(rows = 10)
-  rewrite <- write_latin1
+  rewrite <- write_utf8
   local_mocked_bindings(
-    write_latin1 = function(from, to, chunk_size) {
-      dropped <- rewrite(from, to, chunk_size)
+    write_utf8 = function(from, to, chunk_size) {
+      result <- rewrite(from, to, chunk_size)
       # The disk fills up at the end of the fifth row.
-      written <- length(mixed_header) + 5 * (length(mixed_row) - 1)
+      written <- length(mixed_header) + 5 * length(mixed_row)
       writeBin(readBin(to, "raw", n = written), to)
-      return(dropped)
+      return(result)
     }
   )
   expect_error(read_candidates(2008), class = "eleicoesbr_error_archive")

@@ -403,8 +403,7 @@ archive_hint <- paste(
 #' Convert a CSV inside a TSE zip to Parquet
 #'
 #' The CSV is extracted to a temporary folder and deleted afterwards, since the
-#' larger ones take several GB. DuckDB rejects a file with bytes that are not
-#' Latin-1, so a failed conversion runs again if `repair_latin1()` finds any.
+#' larger ones take several GB.
 #'
 #' @param csv Names the CSV may have, from `tse_csv_names()`. The first one
 #'   in the archive is read.
@@ -430,30 +429,70 @@ csv_to_parquet <- function(zip, parquet, csv) {
   extract_csv(zip, csv, tmp, size = files$Length[match(csv, files$Name)])
 
   cli::cli_inform(c("i" = "Converting {.file {csv}} to Parquet."))
-  path <- file.path(tmp, csv)
-  tryCatch(
-    write_parquet(path, parquet),
-    error = function(cnd) {
-      if (!repair_latin1(path, zip)) {
-        rlang::cnd_signal(cnd)
-      }
-      write_parquet(path, parquet)
-    }
-  )
+  convert_csv(file.path(tmp, csv), parquet, zip)
   return(invisible(parquet))
+}
+
+#' Convert a TSE CSV to Parquet, and try again if a known problem stops it
+#'
+#' DuckDB rejects a file with bytes that are not Latin-1, and one where a later
+#' value does not fit the column type it guessed from the first rows. Both are
+#' rare and slow to check for, so this looks for them only after a failure.
+#'
+#' @param zip Archive the file came from, to name in errors.
+#' @noRd
+convert_csv <- function(path, parquet, zip) {
+  encoding <- "latin-1"
+  failure <- try_parquet(path, parquet, encoding)
+  if (!is.null(failure) && repair_encoding(path, zip)) {
+    encoding <- "utf-8"
+    failure <- try_parquet(path, parquet, encoding)
+  }
+  if (!is.null(failure) && is_conversion_error(failure)) {
+    cli::cli_inform(c(
+      "i" = "Reading the whole file to find its column types, which can take a few minutes."
+    ))
+    failure <- try_parquet(path, parquet, encoding, all_rows = TRUE)
+  }
+  if (!is.null(failure)) {
+    rlang::cnd_signal(failure)
+  }
+  return(invisible(parquet))
+}
+
+#' Try to write a CSV as Parquet
+#' @return `NULL` if it worked, or the error.
+#' @noRd
+try_parquet <- function(...) {
+  failure <- tryCatch(
+    {
+      write_parquet(...)
+      NULL
+    },
+    error = identity
+  )
+  return(failure)
+}
+
+#' Did DuckDB fail because a value does not fit the type of its column?
+#' @noRd
+is_conversion_error <- function(cnd) {
+  return(grepl("Conversion Error", conditionMessage(cnd), fixed = TRUE))
 }
 
 #' Write a TSE CSV as Parquet
 #'
-#' TSE CSVs are Latin-1 and semicolon-separated. DuckDB guesses column types
-#' from the first rows of each file, except for `tse_text_columns` and
-#' `tse_date_columns`, which get the same type in every file. TSE has no
-#' logical columns, so the types to guess from leave out BOOLEAN. It would turn
-#' a column that holds only "F" (federal) into `FALSE`.
+#' TSE CSVs are semicolon-separated. DuckDB guesses column types from the first
+#' rows of each file, except for `tse_text_columns` and `tse_date_columns`,
+#' which get the same type in every file. TSE has no logical columns, so the
+#' types to guess from leave out BOOLEAN. It would turn a column that holds only
+#' "F" (federal) into `FALSE`.
+#'
+#' @param encoding,all_rows See `csv_sql()`.
 #' @noRd
-write_parquet <- function(path, parquet) {
+write_parquet <- function(path, parquet, encoding, all_rows = FALSE) {
   con <- duckdb_con()
-  columns <- names(column_types(con, csv_sql(con, path)))
+  columns <- names(column_types(con, csv_sql(con, path, encoding)))
   dates <- intersect(tse_date_columns, columns)
   as_text <- intersect(c(tse_text_columns, dates), columns)
 
@@ -469,7 +508,7 @@ write_parquet <- function(path, parquet) {
   sql <- sprintf(
     "COPY (SELECT * %s FROM (%s)) TO %s (FORMAT parquet)",
     paste(replace, collapse = ""),
-    csv_sql(con, path, as_text),
+    csv_sql(con, path, encoding, as_text, all_rows),
     DBI::dbQuoteString(con, parquet)
   )
   DBI::dbExecute(con, sql)
@@ -477,45 +516,55 @@ write_parquet <- function(path, parquet) {
 }
 
 #' Query that reads a TSE CSV
+#' @param encoding `"latin-1"`, or `"utf-8"` for a repaired file.
 #' @param as_text Columns to read as text. DuckDB fails if one is not in the
 #'   file.
+#' @param all_rows Guess column types from every row? By default, DuckDB uses
+#'   the first 20,480, which is much faster.
 #' @noRd
-csv_sql <- function(con, path, as_text = character()) {
+csv_sql <- function(
+  con,
+  path,
+  encoding,
+  as_text = character(),
+  all_rows = FALSE
+) {
   types <- if (length(as_text) > 0) {
     pairs <- paste0("'", as_text, "': 'VARCHAR'", collapse = ", ")
     paste0(", types = {", pairs, "}")
   }
   sql <- sprintf(
-    "SELECT * FROM read_csv(%s, delim = ';', encoding = 'latin-1',
+    "SELECT * FROM read_csv(%s, delim = ';', encoding = '%s',
        normalize_names = true, hive_partitioning = false,
        auto_type_candidates = ['BIGINT', 'DOUBLE', 'TIME', 'DATE',
-         'TIMESTAMP', 'VARCHAR']%s)",
+         'TIMESTAMP', 'VARCHAR']%s%s)",
     literal_path(con, path),
-    paste(types, collapse = "")
+    encoding,
+    paste(types, collapse = ""),
+    if (all_rows) ", sample_size = -1" else ""
   )
   return(sql)
 }
 
-#' Repair text in a Latin-1 file that is not Latin-1
+#' Rewrite a file as UTF-8 if its text is not all Latin-1
 #'
 #' Some TSE files have a few cells in UTF-8, such as birthplaces in the 2008
-#' candidates. DuckDB rejects the bytes 80 to 9F, which Latin-1 reserves for
-#' control characters. In UTF-8 a Portuguese accented letter is the byte C3 and
-#' one from 80 to BF. This rewrites each pair as the Latin-1 letter and drops
-#' other control characters. It reads the file in chunks, since the larger ones
-#' take several GB.
+#' candidates, or could have quotes and dashes from Windows-1252. Both use the
+#' bytes 80 to 9F, which Latin-1 reserves for control characters and DuckDB
+#' rejects. A file without these bytes stays as it is. Reads the file in
+#' chunks, since the larger ones take several GB.
 #'
 #' @param zip Archive the file came from, to name in errors.
 #' @return `TRUE` if the file had such bytes and was rewritten.
 #' @noRd
-repair_latin1 <- function(path, zip, chunk_size = 16 * 1024^2) {
+repair_encoding <- function(path, zip, chunk_size = 16 * 1024^2) {
   repaired <- paste0(path, ".repaired")
   withr::defer(delete_file(repaired))
-  dropped <- write_latin1(path, repaired, chunk_size)
-  if (dropped == 0) {
+  result <- write_utf8(path, repaired, chunk_size)
+  if (!result$invalid) {
     return(FALSE)
   }
-  check_size(repaired, size = file.size(path) - dropped, zip)
+  check_size(repaired, size = result$size, zip)
   return(replace_file(repaired, path))
 }
 
@@ -526,44 +575,111 @@ replace_file <- function(from, to) {
   return(suppressWarnings(file.rename(from, to)))
 }
 
-#' Copy a file, rewriting the bytes that are not Latin-1
-#' @return How many bytes it dropped, one for each byte or pair rewritten.
+#' Copy a file as UTF-8
+#' @return A list with `size`, the bytes it should have written, and `invalid`,
+#'   whether the file had bytes that Latin-1 text does not use.
 #' @noRd
-write_latin1 <- function(from, to, chunk_size) {
+write_utf8 <- function(from, to, chunk_size) {
   input <- file(from, open = "rb")
   withr::defer(close(input))
   output <- file(to, open = "wb")
   withr::defer(close(output))
 
-  dropped <- 0
-  lead <- as.raw(0xc3)
+  size <- 0
+  invalid <- FALSE
   held <- raw()
   repeat {
     chunk <- readBin(input, "raw", n = chunk_size)
     last <- length(chunk) == 0
     bytes <- c(held, chunk)
-    held <- raw()
-    # A pair may fall across two chunks, so hold back a lead byte at the end.
-    if (!last && bytes[[length(bytes)]] == lead) {
-      held <- lead
-      bytes <- bytes[-length(bytes)]
-    }
-    control <- which(bytes >= as.raw(0x80) & bytes <= as.raw(0x9f))
-    after <- which(bytes[-length(bytes)] == lead) + 1
-    paired <- after[bytes[after] >= as.raw(0x80) & bytes[after] <= as.raw(0xbf)]
-    extra <- union(control, paired)
-    if (length(extra) > 0) {
-      dropped <- dropped + length(extra)
-      bytes[paired - 1] <- as.raw(as.integer(bytes[paired]) + 0x40)
-      bytes <- bytes[-extra]
-    }
-    writeBin(bytes, output)
+    # A character may fall across two chunks, so hold back its first bytes.
+    hold <- if (last) 0 else cut_bytes(bytes)
+    held <- utils::tail(bytes, hold)
+    bytes <- utils::head(bytes, length(bytes) - hold)
+
+    invalid <- invalid || any(bytes >= as.raw(0x80) & bytes <= as.raw(0x9f))
+    text <- to_utf8(bytes)
+    writeBin(text, output)
+    size <- size + length(text)
     if (last) {
       break
     }
   }
-  return(dropped)
+  return(list(size = size, invalid = invalid))
 }
+
+# First bytes of the UTF-8 characters to look for in TSE files. C2 and C3 start
+# the two bytes of each Latin-1 symbol and letter, and E2 the three of dashes
+# and curly quotes.
+utf8_pair <- as.raw(c(0xc2, 0xc3))
+utf8_triple <- as.raw(0xe2)
+
+#' Is each byte one that continues a UTF-8 character?
+#' @noRd
+is_continuation <- function(bytes) {
+  return(bytes >= as.raw(0x80) & bytes <= as.raw(0xbf))
+}
+
+#' How many bytes at the end may start a UTF-8 character that is cut?
+#' @noRd
+cut_bytes <- function(bytes) {
+  end <- utils::tail(bytes, 2)
+  if (utils::tail(end, 1) %in% c(utf8_pair, utf8_triple)) {
+    return(1)
+  }
+  if (
+    length(end) == 2 && end[[1]] == utf8_triple && is_continuation(end[[2]])
+  ) {
+    return(2)
+  }
+  return(0)
+}
+
+#' Convert bytes to UTF-8, keeping the characters that already are
+#'
+#' The other bytes are read as Windows-1252, which is Latin-1 plus quotes,
+#' dashes and a few letters in the bytes 80 to 9F.
+#' @noRd
+to_utf8 <- function(bytes) {
+  high <- which(bytes >= as.raw(0x80))
+  if (length(high) == 0) {
+    return(bytes)
+  }
+  padded <- c(bytes, raw(2))
+  second <- is_continuation(padded[high + 1])
+  third <- is_continuation(padded[high + 2])
+  pairs <- high[bytes[high] %in% utf8_pair & second]
+  triples <- high[bytes[high] %in% utf8_triple & second & third]
+  valid <- c(pairs, pairs + 1, triples, triples + 1, triples + 2)
+
+  other <- high[!high %in% valid]
+  if (length(other) == 0) {
+    return(bytes)
+  }
+  # Widen each of these bytes to the length of its character, then fill it in.
+  characters <- cp1252_utf8[as.integer(bytes[other]) - 0x7f]
+  widths <- lengths(characters)
+  times <- rep(1L, length(bytes))
+  times[other] <- widths
+  text <- rep(bytes, times)
+  before <- cumsum(widths - 1) - (widths - 1)
+  at <- rep(other + before, widths) + sequence(widths) - 1
+  text[at] <- unlist(characters)
+  return(text)
+}
+
+# UTF-8 bytes of the Windows-1252 characters 80 to FF. It leaves five of them
+# undefined (`NA`), which are dropped.
+cp1252_utf8 <- lapply(
+  c(
+    c(0x20ac, NA, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021),
+    c(0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, NA, 0x017d, NA),
+    c(NA, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014),
+    c(0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, NA, 0x017e, 0x0178),
+    0xa0:0xff
+  ),
+  function(code) if (is.na(code)) raw() else charToRaw(intToUtf8(code))
+)
 
 #' Files in a zip archive, with their sizes
 #' @noRd
@@ -585,28 +701,20 @@ archive_files <- function(zip) {
   return(files)
 }
 
-#' Extract a CSV from an archive, and stop if part of it is missing
+#' Extract a CSV from an archive, and stop if any of it is missing or damaged
 #'
-#' When the disk fills up or the archive is damaged, `unzip()` leaves a partial
-#' file and only warns. Cut at the end of a line, that file would still convert.
+#' `zip::unzip()` checks the CSV against the checksum in the archive, which
+#' `utils::unzip()` ignores. It fails on a full disk, except when only the last
+#' few KB do not fit, so this also checks the size. Cut at the end of a line,
+#' the CSV would still convert.
 #'
 #' @param size Size of the CSV in bytes, as listed in the archive.
 #' @noRd
 extract_csv <- function(zip, csv, exdir, size) {
-  problems <- character()
-  withCallingHandlers(
-    tryCatch(
-      utils::unzip(zip, files = csv, exdir = exdir),
-      error = function(cnd) problems <<- c(problems, conditionMessage(cnd))
-    ),
-    warning = function(cnd) {
-      problems <<- c(problems, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
+  tryCatch(
+    zip::unzip(zip, files = csv, exdir = exdir),
+    error = function(cnd) abort_incomplete(conditionMessage(cnd), zip)
   )
-  if (length(problems) > 0) {
-    abort_incomplete(problems[[1]], zip)
-  }
   return(check_size(file.path(exdir, csv), size, zip))
 }
 

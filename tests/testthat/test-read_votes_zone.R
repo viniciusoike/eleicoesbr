@@ -44,3 +44,11 @@ test_that("read_votes_zone(uf = 'BR') says where presidential votes are", {
   expect_error(read_votes_zone(2022, uf = "BR"), "each state")
   expect_error(read_votes_zone(2024, uf = "BR"), "each state")
 })
+
+test_that("read_votes_zone() accepts a named uf and round", {
+  local_cache()
+  write_fixture_archive(fixture_votes_zone, "votes_zone", 2022)
+  votes <- read_votes_zone(2022, uf = c(state = "SP"), round = c(runoff = 2))
+  expect_equal(votes, read_votes_zone(2022, uf = "SP", round = 2))
+  expect_equal(nrow(votes), 2)
+})

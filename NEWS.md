@@ -17,7 +17,10 @@
 * `read_votes()` now returns `tp_abrangencia` in the presidential file as text. It returned `FALSE` for every row, because TSE fills the column with `"F"` (federal). Files cached with this error are detected and built again on the next read.
 * `read_polling_places(2026)` now returns coordinates. TSE writes them with a decimal comma in 2026, and 0.1.0 returned `NA` for all of them. `nr_latitude` and `nr_longitude` are now numbers in every year.
 * `sg_ue` in `read_votes()` is now always text, so results from different states and years can be stacked. It was a number in files where no code starts with zero. Files cached with the wrong type are built again on the next read.
-* A file that is only partly extracted, such as when the disk fills up, now raises an error. 0.1.0 could cache the partial data and return it from then on.
+* A file that is damaged, or only partly extracted because the disk is full, now raises an error. 0.1.0 could cache the wrong or partial data and return it from then on.
+* A column with numbers in its first rows and text further down is now read as text. Before, the file could not be read.
+* `round` now accepts a named value, such as `c(runoff = 2)`.
+* Lazy tables from a cache folder set as a relative path now work after the working directory changes.
 * Errors about damaged files in the cache now name the file and say how to replace it.
 * A cache folder whose name has wildcards, such as `cache[TSE]`, no longer reads files from another folder that matches them.
 * Examples now run offline, on a small sample of the 2022 TSE files.

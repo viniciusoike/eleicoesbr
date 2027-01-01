@@ -43,10 +43,25 @@ parquet_sql <- function(con, path) {
 }
 
 #' Lazy table over a Parquet file
+#'
+#' Takes the full path, so the table still works after a change of working
+#' directory when the cache folder is a relative path.
 #' @noRd
 parquet_tbl <- function(path) {
   con <- duckdb_con()
+  path <- normalizePath(path, winslash = "/")
   return(dplyr::tbl(con, dbplyr::sql(parquet_sql(con, path))))
+}
+
+#' Keep the rows where a column has one value, or all rows if it is `NULL`
+#'
+#' Drops names, as in `c(state = "SP")`, which dbplyr would turn into `AS`.
+#' @noRd
+filter_value <- function(tbl, column, value) {
+  if (is.null(value)) {
+    return(tbl)
+  }
+  return(dplyr::filter(tbl, .data[[column]] == !!unname(value)))
 }
 
 #' Collect a lazy table unless the caller asked for it lazy

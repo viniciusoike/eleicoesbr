@@ -53,10 +53,7 @@ read_candidates <- function(year, uf = NULL, lazy = FALSE) {
 
   path <- tse_parquet("candidates", year)
   candidates <- parquet_tbl(path)
-
-  if (!is.null(uf)) {
-    candidates <- dplyr::filter(candidates, .data$sg_uf == !!uf)
-  }
+  candidates <- filter_value(candidates, "sg_uf", uf)
 
   return(maybe_collect(candidates, lazy))
 }
