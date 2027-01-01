@@ -45,7 +45,19 @@ TSE records missing coordinates as \code{-1}, and \code{lat} and \code{lon} retu
 as \code{NA}.
 }
 \examples{
+# Real TSE files, cut to two small municipalities, so this runs offline
+cache <- file.path(tempdir(), "extdata")
+file.copy(system.file("extdata", package = "eleicoesbr"), tempdir(), recursive = TRUE)
+old <- options(eleicoesbr.cache_dir = cache)
+
+# Polling places in Borá (SP) in the 2022 runoff
+read_polling_places(2022, round = 2, code_muni = 3507209)
+
+options(old)
+unlink(cache, recursive = TRUE)
+
 \dontrun{
-read_polling_places(2022, round = 2, code_muni_tse = 71072)
+# São Paulo city, from the full file (a 24 MB download)
+read_polling_places(2022, round = 2, code_muni = 3550308)
 }
 }

@@ -4,7 +4,7 @@
 \name{eleicoesbr-package}
 \alias{eleicoesbr}
 \alias{eleicoesbr-package}
-\title{eleicoesbr: Download Brazilian Election Results, Candidates and Polling Places}
+\title{eleicoesbr: Brazilian Election Results, Candidates and Polling Places}
 \description{
 \if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
 

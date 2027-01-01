@@ -19,11 +19,18 @@
 #'   TSE names in lowercase.
 #' @export
 #' @examples
-#' \dontrun{
-#' # Candidates for governor of São Paulo in 2022
+#' # Real TSE files, cut to two small municipalities, so this runs offline
+#' cache <- file.path(tempdir(), "extdata")
+#' file.copy(system.file("extdata", package = "eleicoesbr"), tempdir(), recursive = TRUE)
+#' old <- options(eleicoesbr.cache_dir = cache)
+#'
+#' # Candidates for governor of São Paulo in 2022. The sample hides their CPF
+#' # and voter ID numbers.
 #' read_candidates(2022, uf = "SP") |>
 #'   dplyr::filter(ds_cargo == "GOVERNADOR")
-#' }
+#'
+#' options(old)
+#' unlink(cache, recursive = TRUE)
 read_candidates <- function(year, uf = NULL, lazy = FALSE) {
   check_year(year, "candidates")
   if (!is.null(uf)) {

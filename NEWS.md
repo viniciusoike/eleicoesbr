@@ -1,8 +1,9 @@
-# eleicoesbr (development version)
+# eleicoesbr 0.2.0
 
 ## Breaking changes
 
 * `cd_municipio` is now an integer in both readers. It was a number in `read_votes()` and zero-padded text in `read_polling_places()`. Code that treats it as text breaks, such as a join between `read_polling_places()` and polling places saved with 0.1.0. Convert the saved column first, with `as.integer(cd_municipio)`.
+* eleicoesbr now requires R 4.2.0 or later, the oldest version duckdb supports.
 
 ## Other changes
 
@@ -14,6 +15,7 @@
 * The cache keeps only the Parquet copy of each file and deletes the TSE archive once the conversion succeeds. This includes archives you put in the cache folder yourself, so keep your own copies elsewhere.
 * `read_polling_places(2026)` now returns every state. TSE changed the layout of this archive, and 0.1.0 read only its first state. A 2026 file cached by 0.1.0 is detected and built again on the next read.
 * A cache folder whose name has wildcards, such as `cache[TSE]`, no longer reads files from another folder that matches them.
+* Examples now run offline, on a small sample of the 2022 TSE files.
 
 # eleicoesbr 0.1.0
 

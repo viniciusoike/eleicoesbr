@@ -1,6 +1,6 @@
 Package: eleicoesbr
-Title: Download Brazilian Election Results, Candidates and Polling Places
-Version: 0.1.0.9000
+Title: Brazilian Election Results, Candidates and Polling Places
+Version: 0.2.0
 Authors@R: 
     person("Vinicius", "Oike", , "viniciusoike@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0009-0005-8015-9189"))
@@ -11,6 +11,7 @@ Description: Download, cache and query election results by section and
     Files are cached locally as 'Parquet' and queried with 'DuckDB', so users
     can filter whole-state results before loading them into memory.
 License: MIT + file LICENSE
+Copyright: See file inst/COPYRIGHTS for the data from TSE.
 URL: https://github.com/viniciusoike/eleicoesbr,
     https://viniciusoike.github.io/eleicoesbr/
 BugReports: https://github.com/viniciusoike/eleicoesbr/issues
@@ -29,5 +30,5 @@ Imports:
     rlang,
     withr
 Depends: 
-    R (>= 3.5)
+    R (>= 4.2.0)
 LazyData: true
