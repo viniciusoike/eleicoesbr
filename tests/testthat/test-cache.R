@@ -55,7 +55,10 @@ test_that("eleicoesbr_cache_clear() keeps look-alike files", {
   eleicoesbr_cache_clear()
   expect_setequal(
     list.files(dir),
-    c("votacao_secao_2022_SP_backup.parquet", "eleitorado_local_votacao_2022_old.zip")
+    c(
+      "votacao_secao_2022_SP_backup.parquet",
+      "eleitorado_local_votacao_2022_old.zip"
+    )
   )
 })
 
@@ -73,24 +76,37 @@ test_that("eleicoesbr_cache_clear() reads the folder name literally", {
   expect_equal(list.files(sibling), name)
 })
 
-test_that("eleicoesbr_cache_clear() reports only the files it deleted", {
+test_that("eleicoesbr_cache_clear() warns about files it could not delete", {
+  skip_on_os("windows") # Folder permissions do not stop deletion there
   dir <- local_cache()
-  deletable <- "votacao_secao_2022_SP.parquet"
-  locked <- "votacao_secao_2022_BR.parquet"
-  file.create(file.path(dir, c(deletable, locked)))
-  local_mocked_bindings(
-    delete_file = function(path) {
-      if (basename(path) != locked) {
-        file.remove(path)
-      }
-      invisible(!file.exists(path))
-    }
-  )
+  name <- "votacao_secao_2022_BR.parquet"
+  file.create(file.path(dir, name))
+  Sys.chmod(dir, "555")
+  withr::defer(Sys.chmod(dir, "755"))
+  skip_if(file.access(dir, mode = 2) == 0, "running as root")
   expect_warning(
-    expect_message(eleicoesbr_cache_clear(), "Removed 1 file "),
-    locked
+    expect_message(eleicoesbr_cache_clear(), "Removed 0 files "),
+    name
   )
-  expect_equal(list.files(dir), locked)
+  expect_equal(list.files(dir), name)
+})
+
+test_that("eleicoesbr_cache_clear() deletes links whose target is missing", {
+  skip_on_os("windows") # Links need extra permissions there
+  dir <- local_cache()
+  file.symlink(
+    file.path(dir, "unmounted"),
+    file.path(dir, "votacao_secao_2022_BR.parquet")
+  )
+  expect_message(eleicoesbr_cache_clear(), "Removed 1 file ")
+  expect_length(list.files(dir), 0)
+})
+
+test_that("eleicoesbr_cache_clear() keeps folders", {
+  dir <- local_cache()
+  dir.create(file.path(dir, "consulta_cand_2022.zip"))
+  expect_message(eleicoesbr_cache_clear(), "Removed 0 files ")
+  expect_equal(list.files(dir), "consulta_cand_2022.zip")
 })
 
 test_that("eleicoesbr_cache_clear() does not warn when it deletes every file", {

@@ -54,7 +54,7 @@ cache_files <- function(dir) {
     ")\\.(zip|parquet)(-[0-9a-f]+\\.part)?$"
   )
   files <- list.files(dir, pattern = pattern, full.names = TRUE)
-  return(files)
+  return(files[!dir.exists(files)])
 }
 
 #' Clear the eleicoesbr cache
@@ -81,11 +81,12 @@ cache_files <- function(dir) {
 eleicoesbr_cache_clear <- function() {
   dir <- cache_dir()
   files <- cache_files(dir)
-  removed <- vapply(files, delete_file, logical(1))
+  # file.remove() takes paths literally; unlink() would expand [ ] and *.
+  suppressWarnings(file.remove(files))
+  kept <- basename(cache_files(dir))
   cli::cli_inform(c(
-    "v" = "Removed {sum(removed)} file{?s} from {.path {dir}}."
+    "v" = "Removed {length(files) - length(kept)} file{?s} from {.path {dir}}."
   ))
-  kept <- basename(files[!removed])
   if (length(kept) > 0) {
     cli::cli_warn(c(
       "Could not delete {length(kept)} file{?s}: {.file {kept}}.",

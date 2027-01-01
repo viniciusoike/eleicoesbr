@@ -62,7 +62,7 @@ votes |>
 
 ## Polling places
 
-`read_polling_places()` returns one row per round and section, with the polling place's address, neighborhood and coordinates. Zone numbers repeat across states, and section numbers repeat across zones, rounds and, in some years, municipalities, so join on `nr_turno`, `sg_uf`, `cd_municipio`, `nr_zona` and `nr_secao`. In 2010, TSE lists section 227 of zone 2 in Aracaju at two polling places, so keep one of them before this join.
+`read_polling_places()` returns one row per round and section, with the polling place's address, neighborhood and coordinates. Zone numbers repeat across states, and section numbers repeat across zones, rounds and, in some years, municipalities, so join on `nr_turno`, `sg_uf`, `cd_municipio`, `nr_zona` and `nr_secao`. In 2010, TSE lists section 227 of zone 2 in Aracaju at two polling places. Drop the one it marks as blocked, `nr_local_votacao` 1074, before this join.
 
 ```{r places}
 places <- read_polling_places(2022, round = 2, code_muni_tse = 71072)
